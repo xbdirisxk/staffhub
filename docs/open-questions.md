@@ -39,6 +39,7 @@ Last reviewed: 2026-12-05 (OQ-06, G14, G19 answered; G15 partly)
 | C8 | "Data stays in London" vs Sentry EU and email EU | F1, F10, F13 | Record in the DPIA | open |
 | C9 | Prototype says staff drafts are saved on idle sign-out | F3 | No staff autosave | open |
 | C10 | Outdated design files, starter README, missing AGENTS import | docs | Fixed in the docs set of 2026-12-05 | answered |
+| C11 | Real data during "production tests" on Vercel vs "data stays in London" | F1, F3, F13 | Synthetic data only while the app is on Vercel | open |
 | G1 | Status for applicants who withdraw or are not hired | F5, F6 | Not modelled; ask before F5 | open |
 | G2 | Is a worker record made when a link is sent? | F5, F10 | Ask before F10 | open |
 | G3 | When stage 1 completes | F6, F10 | Ask before F6 | open |
@@ -206,6 +207,12 @@ Found on 2026-12-01 when the project context, both specs, the prototype and the 
 ### C10 — Outdated files in the repo
 - **What disagreed:** `specs/design/` and `prototype-notes.md` describe v2 (teal accent, five roles). The root README was the Next.js starter and mentioned Vercel. `CLAUDE.md` did not import `AGENTS.md`.
 - **Answer (2026-12-05):** fixed in the docs set: design files marked outdated, README rewritten, import added.
+
+### C11 — Real data while the app is on Vercel
+- **What disagrees:** Zak said on 2026-12-05 that the app runs on Vercel during development and production tests, then moves to DigitalOcean (ADR-029). The spec says production data stays in London, and Vercel is a US company whose app servers process every request, including health and DBS data on screen.
+- **Affects:** F1, F3, F13 (DPIA).
+- **Default meanwhile:** synthetic data only while the app is on Vercel, with its functions set to the London region. Real staff or applicant data waits for DigitalOcean, or for a DPIA entry with Vercel's DPA and transfer safeguard.
+- **Answer:** —
 
 ---
 

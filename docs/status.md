@@ -25,6 +25,7 @@ Nothing is blocked today. These must be answered before their feature starts (fu
 | M5 (F6) | OQ-04 target times · G3 stage 1 · G5–G7 interview, references, identity |
 
 ## Recently done
+- 2026-12-05 — hosting recorded: Vercel at `staffhub.primewaycare.com` for development and tests, DigitalOcean later (ADR-029); C11 added.
 - 2026-12-05 — Zak's auth answers recorded (ADR-023 to ADR-028); plan to copy CareHub's auth into StaffHub written.
 - 2026-12-05 — docs set, open questions tracker.
 - 2026-11-21 — repo set up through PR #1 (Next.js, husky, Claude Code agents, docs skeleton).

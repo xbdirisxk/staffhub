@@ -32,7 +32,7 @@ Everything agreed about the project as of 1 Dec 2026. Kept as received; the docs
 | PDFs | pdf-lib (Phase 2 generated PDFs; Phase 3 signature stamping) |
 | Tests | Vitest (domain rules, permissions, RLS), Playwright (end-to-end) |
 | Monitoring | Sentry, EU region, personal data scrubbed |
-| Not used | Drizzle, AWS, Vercel, analytics or any third-party scripts, new languages or frameworks. (React Query was on this list; allowed from 2026-12-05, ADR-024) |
+| Not used | Drizzle, AWS, analytics or any third-party scripts, new languages or frameworks. (React Query and Vercel were on this list; from 2026-12-05 React Query is allowed (ADR-024) and Vercel hosts the app until the move to DigitalOcean (ADR-029)) |
 
 ## 3. Phases
 **Phase 1 — Foundation and recruitment (beta in one pilot branch, real data).** All security, the schema and RLS are complete in this phase.

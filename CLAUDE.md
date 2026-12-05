@@ -15,7 +15,7 @@ Zak builds this alone with you. He is a self-taught TypeScript/Next.js developer
 - Before writing code, explain the approach and how it works in 2–3 short paragraphs, then give complete, working code.
 - Explain backend, database, RLS and security decisions in plain words: what, why, and what would go wrong otherwise.
 - Keep changes small and reviewable (one 2–3 hour session or less).
-- Stay in the React/Next.js ecosystem. Do not add new languages or frameworks, Drizzle, AWS, Vercel, analytics or third-party scripts. TanStack Query is allowed for data in Client Components (ADR-024).
+- Stay in the React/Next.js ecosystem. Do not add new languages or frameworks, Drizzle, AWS, analytics or third-party scripts. Vercel hosts the app only during development and production tests, then it moves to DigitalOcean (ADR-029). TanStack Query is allowed for data in Client Components (ADR-024).
 - Library choices in the docs are a starting point, not fixed rules: some were Claude's choices, not Zak's. If another library would clearly help, propose it to Zak instead of working around it. This does not loosen the architecture, security and privacy rules below, or the "do not add" list.
 - British English, sentence case in UI text and docs.
 

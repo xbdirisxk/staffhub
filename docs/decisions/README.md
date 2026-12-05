@@ -36,6 +36,7 @@ ADR-001 to ADR-021 are the decisions agreed before the build (`../specs/project-
 | [ADR-026](ADR-026-idle-timeout-12-hours.md) | Idle sign-out after 12 hours | accepted |
 | [ADR-027](ADR-027-managing-users.md) | Who manages users, resets two-step and the three account states | accepted |
 | [ADR-028](ADR-028-resend-email.md) | Resend for email | accepted |
+| [ADR-029](ADR-029-vercel-until-digitalocean.md) | Vercel during development and production tests, then DigitalOcean | accepted |
 
 ## Expected next (architecture session)
 Where migrations live (C5) · local development with the Supabase CLI · how the worker is deployed · how transfers treat insert-only rows (C3) · `aal2` in RLS (G18).

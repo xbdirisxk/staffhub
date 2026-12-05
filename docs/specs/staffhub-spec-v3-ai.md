@@ -45,7 +45,7 @@ AI (MCP connector, in-app assistant, scheduled AI tasks); built-in e-signatures 
 | Concern | Choice |
 | --- | --- |
 | Language | TypeScript (strict) |
-| Web | Next.js App Router, server components + server actions, on DigitalOcean App Platform (LON) |
+| Web | Next.js App Router, server components + server actions, on DigitalOcean App Platform (LON). During development and production tests it runs on Vercel at `staffhub.primewaycare.com` (amended 2026-12-05, ADR-029) |
 | DB access | Prisma, via `withUser()` only (section 7) |
 | DB | Supabase Postgres, eu-west-2, Pro plan |
 | Auth | Supabase Auth + `@supabase/ssr` (cookie sessions), TOTP MFA |
@@ -61,7 +61,7 @@ AI (MCP connector, in-app assistant, scheduled AI tasks); built-in e-signatures 
 | Monitoring | Sentry EU region, `sendDefaultPii: false`, scrub request bodies |
 | Client data | TanStack Query in Client Components (amended 2026-12-05, ADR-024) |
 
-Do not add: Drizzle, AWS services, Vercel, analytics or any third-party script.
+Do not add: Drizzle, AWS services, analytics or any third-party script. Vercel only until the move to DigitalOcean (ADR-029).
 
 ## 4. Roles and permissions
 

@@ -16,6 +16,7 @@ Zak signs this off before the pilot branch enters real data.
 - [ ] Supabase Pro daily backups on; file backup to Spaces running.
 - [ ] Restore test done (database and a sample file) and written up.
 - [ ] Production in London; Primeway owns every account, the domain, the repo and the data.
+- [ ] Moved off Vercel (ADR-029): `staffhub.primewaycare.com` points at DigitalOcean; the Vercel project and its GitHub app are removed; `staffhub-one.vercel.app` taken out of Supabase's redirect URLs; secrets rotated (new Supabase secret key, Resend key).
 
 ## Legal and process
 - [ ] DPIA approved.
