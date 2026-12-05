@@ -11,7 +11,7 @@ You may run read-only commands and tests (for example `git diff`, `git log`, `np
 
 ## Read first
 - `docs/specs/staffhub-spec-v3-ai.md` sections 4, 5, 7, 8, 9 (roles, branches, database access and RLS, schema, audit).
-- `docs/architecture/data-model.md` and `docs/architecture/rls-matrix.md` if they exist, and `docs/decisions/`.
+- `docs/architecture/data-model.md`, `docs/architecture/rls-matrix.md`, `docs/architecture/audit-and-soft-delete.md`, `docs/decisions/`, and the open database questions in `docs/open-questions.md` (C3, C5, G13, G18).
 - The changed files (`git diff main...HEAD -- prisma supabase src/lib/db`).
 
 ## Checklist

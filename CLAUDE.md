@@ -1,11 +1,14 @@
+@AGENTS.md
+
 # Primeway StaffHub — instructions for Claude Code
 
 ## What this project is
 Staff recruitment and compliance web app for Primeway Care, a UK domiciliary care company. It keeps carers CQC-ready (Regulations 18 and 19) and holds special category data (health, DBS) under UK GDPR. Separate from CareHub, Primeway's client system.
 
-- **Source of truth:** `docs/specs/staffhub-spec-v3-ai.md` (build spec). Human version: `docs/specs/staffhub-spec-v3.md`.
+- **Source of truth:** `docs/specs/staffhub-spec-v3-ai.md` (build spec). Human version: `docs/specs/staffhub-spec-v3.md`. One-page summary: `docs/overview.md`.
+- **Before any task, read:** `docs/status.md`, `docs/open-questions.md`, the feature's doc in `docs/features/phase-N/`, and the domain, architecture and decision docs it links to. `docs/README.md` maps every doc.
 - If the code, the docs and the spec disagree, **stop and ask** — do not pick one silently.
-- Build **Phase 1 only** unless told otherwise. Items marked TBC in the spec are open: ask, don't decide.
+- Build **Phase 1 only** unless told otherwise. Items marked TBC in the spec, and every item in `docs/open-questions.md`, are open: ask, or use the default written there and leave a `// TBC: <id>` comment. Never decide silently, and never invent a requirement: add a new question to `docs/open-questions.md` instead.
 
 ## Who you are working with
 Zak builds this alone with you. He is a self-taught TypeScript/Next.js developer: strong on frontend, knows backend concepts but not in depth. He must be able to explain every change before it is committed.
@@ -19,14 +22,14 @@ Zak builds this alone with you. He is a self-taught TypeScript/Next.js developer
 1. **Plan mode first** for anything bigger than a one-line fix.
 2. **Interview before planning:** restate the goal, list your assumptions, ask up to 5 questions about real unknowns, and flag security or privacy risks.
 3. **Plan contents:** files to change, tables and RLS policies affected, tests to add, docs to update, and which features are affected (check `docs/features/README.md`).
-4. Implement only after Zak approves the plan. Tests ship with the change, never later.
+4. Implement only after Zak approves the plan, in the stages in `docs/features/README.md` (plan → UI with sample data → server → connect), stopping for Zak's go-ahead after each. Tests ship with the change, never later.
 5. Before saying "done": `npm run lint`, `npm run typecheck`, `npm test` all pass (commands are listed below once set up).
 6. **Use the agents:**
    - `architect` — before any feature, structural change, new library or cross-feature change.
    - `db-rls-reviewer` — after any change to `prisma/`, `supabase/`, `src/lib/db/` or anything touching tables, policies, grants or triggers.
    - `security-reviewer` — before every pull request, and after changes to auth, server actions, route handlers, links, uploads, storage, email or config.
-7. Update the docs (rules below). Record any decision with trade-offs as an ADR in `docs/decisions/`.
-8. **End of session:** append a short entry to `docs/progress.md`: done, next, open questions.
+7. Update the docs (rules below). Record any decision with trade-offs as an ADR in `docs/decisions/`, and any answered open question in `docs/open-questions.md` and `docs/changelog.md`.
+8. **End of session:** append a short entry to `docs/progress.md` (done, next, open questions) and update `docs/status.md`.
 
 ## Git rules
 - **Never commit or push to `main`.** Work on a branch: `feat/…`, `fix/…`, `chore/…`, `docs/…`, `test/…`.
@@ -76,7 +79,9 @@ To be filled in during milestone M1. Keep this list accurate.
 - `npm run test:e2e` —
 
 ## Docs rules
-- Every feature has `docs/features/<feature>.md` (copy `_TEMPLATE.md`). Update it in the same change as the code, including its **Impact if changed** section.
-- `docs/features/README.md` holds the feature list and dependency map. Update it when dependencies change.
+- Every feature has `docs/features/phase-N/FNN-<name>.md` (copy `_TEMPLATE.md`). Update it in the same change as the code, including its status, **Code map** and **Impact if changed**.
+- `docs/roadmap.md` holds the feature list, dependency map and status. `docs/features/README.md` holds how a feature is built. Update both when they change.
+- Business rules in words → `docs/domain/`. Undecided items → `docs/open-questions.md`. Terms → `docs/glossary.md`.
+- No timelines or estimates in the roadmap or feature docs.
 - Architecture → `docs/architecture/`, decisions → `docs/decisions/`, testing → `docs/testing/`, running and maintaining the system → `docs/maintainer-guide/`, security → `docs/security/`.
 - Document environment variable **names** only, never values.

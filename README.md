@@ -1,36 +1,23 @@
-# Staffhub
+# Primeway StaffHub
 
-## Getting Started
+Staff recruitment and compliance web app for Primeway Care, a UK domiciliary care company. It keeps every carer ready for a CQC inspection (Regulations 18 and 19): nobody works alone until two approval gates are passed, and every check keeps evidence of who did it and when. It holds UK GDPR special category data, so security and branch separation are built in from the start.
 
-First, run the development server:
+Separate from CareHub, Primeway's client system.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Start here
+- **The project in one page:** [`docs/overview.md`](docs/overview.md)
+- **Phases, features and status:** [`docs/roadmap.md`](docs/roadmap.md) and [`docs/status.md`](docs/status.md)
+- **Everything still undecided:** [`docs/open-questions.md`](docs/open-questions.md)
+- **Every doc:** [`docs/README.md`](docs/README.md)
+- **Source of truth:** [`docs/specs/staffhub-spec-v3-ai.md`](docs/specs/staffhub-spec-v3-ai.md)
+- **Working with Claude Code:** [`CLAUDE.md`](CLAUDE.md)
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Stack
+Next.js (App Router, server actions) on DigitalOcean App Platform in London · Prisma through `withUser()` so row-level security applies · Supabase Postgres, Auth (TOTP) and Storage in London · a Node.js worker with pg-boss and ClamAV · Tailwind and shadcn/ui · React Hook Form and Zod · Vitest and Playwright · Sentry EU with personal data scrubbed.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Running it
+First-time setup: [`docs/maintainer-guide/project-setup.md`](docs/maintainer-guide/project-setup.md). Commands are listed in `CLAUDE.md` once milestone M1 sets them up.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Rules that matter
+- Synthetic data only outside production. Never commit `.env` files, keys or real personal data.
+- Changes reach `main` through pull requests using `.github/pull_request_template.md`.

@@ -129,7 +129,7 @@ Read CLAUDE.md, docs/README.md, docs/specs/staffhub-spec-v3-ai.md, docs/specs/de
 ### Session 2 — Architecture skeleton (design only)
 ```
 Use the architect agent. Goal: the whole-system skeleton for Phase 1, before any feature code.
-Cover: folder structure and module boundaries; the request lifecycle (browser → server action → session/MFA check → can() → withUser() → RLS → audit trigger); how the web app and the background worker are deployed on DigitalOcean and which secrets each one holds; local, staging and production environments; migration tooling (where the SQL for RLS, grants, helper functions and triggers lives alongside Prisma); and the shared foundations listed in docs/features/README.md.
+Cover: folder structure and module boundaries; the request lifecycle (browser → server action → session/MFA check → can() → withUser() → RLS → audit trigger); how the web app and the background worker are deployed on DigitalOcean and which secrets each one holds; local, staging and production environments; migration tooling (where the SQL for RLS, grants, helper functions and triggers lives alongside Prisma); and the shared foundations listed in docs/roadmap.md. Settle C5 in docs/open-questions.md.
 Interview me first. Then propose docs/architecture/overview.md, docs/architecture/environments.md and one ADR per decision. Don't write any application code.
 ```
 After you approve the plan:
@@ -148,14 +148,14 @@ Ask me about every TBC item that affects the schema. Have db-rls-reviewer check 
 ```
 Milestone M1 from docs/specs/staffhub-spec-v3-ai.md section 15, on branch feat/m1-setup.
 Set up: TypeScript strict; ESLint including a no-restricted-imports rule that blocks src/lib/db/privileged outside worker/ and scripts/; Prettier; Vitest; Playwright; shadcn/ui with design tokens taken from the CSS variables in docs/specs/design/prototype/index.html (blue accent); Sentry (EU region, PII scrubbing) config with no DSN committed; a GitHub Actions workflow running lint, typecheck and tests on every pull request; npm scripts; .env.example with variable names only.
-Fill in the Commands section of CLAUDE.md and "How to run" in docs/testing/README.md. Create docs/features/project-setup.md from the template. Run security-reviewer before we open the PR.
+Fill in the Commands section of CLAUDE.md and "How to run" in docs/testing/README.md. Update docs/features/phase-1/F01-project-setup.md (status, code map). Run security-reviewer before we open the PR.
 ```
 After M1 is merged, add the CI check under **Require status checks to pass** in the GitHub ruleset.
 
 ## 11. Every milestone after that (M2–M12)
 ```
-Milestone M<n>: <name> (spec section 15). Read the spec sections it relies on and docs/features/<feature>.md.
-Plan mode: interview me, then give a plan covering files, tables, RLS policies, tests, docs and the features affected (docs/features/README.md).
-After I approve: work on branch feat/m<n>-<name> in small steps. Run db-rls-reviewer after any database change and security-reviewer before the PR. Update the feature doc (including "Impact if changed"), the dependency map and docs/progress.md.
+Milestone M<n>: <name> (spec section 15). Read the spec sections it relies on, docs/status.md, docs/open-questions.md and the feature's doc in docs/features/phase-1/ (docs/roadmap.md maps milestones to features).
+Plan mode: interview me, then give a plan covering files, tables, RLS policies, tests, docs and the features affected (docs/roadmap.md). Ask me about every open question the feature doc lists under "Risks to confirm".
+After I approve: work on branch feat/m<n>-<name> in small steps. Run db-rls-reviewer after any database change and security-reviewer before the PR. Update the feature doc (status, code map, "Impact if changed"), docs/roadmap.md, docs/status.md and docs/progress.md.
 ```
 End every session with: *"Update docs/progress.md with what's done, what's next and open questions."*

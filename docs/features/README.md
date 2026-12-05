@@ -1,71 +1,40 @@
-# Features and dependency map
+# Features
 
-Use this before any change: find the feature, check **Used by** — those features may break or need re-testing. Each feature gets its own doc (copy `_TEMPLATE.md`) when work on it starts.
+One doc per feature, grouped by phase. The list, order, dependencies and status of every feature are in `../roadmap.md`; this page explains how a feature is built and reviewed.
 
-Status: `planned` · `designing` · `building` · `done` · `phase 2` · `phase 3`
-
-## Phase 1
-
-| # | Feature | Doc | Status | Depends on | Used by |
-| --- | --- | --- | --- | --- | --- |
-| F1 | Project setup and tooling | `project-setup.md` | building | – | all |
-| F2 | Data and security core (schema base, RLS, `withUser()`, audit, soft delete) | `data-security-core.md` | planned | F1 | all data features |
-| F3 | Auth and access (login, 2FA, sessions, roles, branches, switcher, users) | `auth-access.md` | planned | F2 | all screens |
-| F4 | Settings (branches, document types, training courses) | `settings.md` | planned | F3 | F5, F7, F14, F15 |
-| F5 | Worker profile and documents | `worker-profile.md` | planned | F3, F4, F9 | F6, F7, F10, F11, F12, F16, F17 |
-| F6 | Recruitment pipeline (16 stages, dependencies, date rules, overrides) | `recruitment-pipeline.md` | planned | F5 | F8, F12, F18 |
-| F7 | Induction, training, shadowing, competency records | `training-records.md` | planned | F4, F5 | F8, F15, F18 |
-| F8 | Gates and compliance status | `gates-compliance.md` | planned | F6, F7 | F12, F14, F18 |
-| F9 | Background worker (queue, virus scan, link expiry, backups) | `background-worker.md` | planned | F2 | F5, F10, F14, F20 |
-| F10 | Applicant links, application form, Pending review, email | `applicant-links.md` | planned | F5, F6, F9 | F11, F14 |
-| F11 | Agreements and paper signatures | `agreements.md` | planned | F5, F10 | F6 (stage 10), F18 |
-| F12 | Dashboard, search, worker history, transfers | `dashboard.md` | planned | F2, F8 | F19 |
-| F13 | Hardening and beta launch | `launch.md` | planned | F1–F12 | – |
-
-## Phase 2 and 3 (not being built yet)
-
-| # | Feature | Phase | Depends on |
-| --- | --- | --- | --- |
-| F14 | Renewals and reminders | 2 | F8, F9, F10 |
-| F15 | Training matrix | 2 | F7 |
-| F16 | Supervisions, appraisals, spot checks | 2 | F5 |
-| F17 | Confidential notes and leavers | 2 | F5 |
-| F18 | CQC worker file with one-click PDF | 2 | F6, F7, F8, F11 |
-| F19 | Audit search, reports, CSV exports | 2 | F2, F12 |
-| F20 | Bin screen, restore, 30-day removal | 2 | F2, F9 |
-| F21 | Three fixed templates | 2 | F5 |
-| F22 | Staff data migration | 2 | F5–F8 |
-| F23 | Smart date reading | 3 | F5, F10 |
-| F24 | DBS scan with auto-deletion | 3 | F8, F9 |
-| F25 | SMS and daily summary | 3 | F9, F10 |
-| F26 | Template editor and settings screens | 3 | F21 |
-| F27 | E-signatures | 3 | F10, F11 |
-| F28 | AI assistant | 3 | all |
-
-## Phase 1 dependency graph
-
-```mermaid
-graph LR
-  F1[F1 Setup] --> F2[F2 Data & security core]
-  F2 --> F3[F3 Auth & access]
-  F2 --> F9[F9 Background worker]
-  F3 --> F4[F4 Settings]
-  F3 --> F5[F5 Worker profile]
-  F4 --> F5
-  F9 --> F5
-  F5 --> F6[F6 Recruitment pipeline]
-  F4 --> F7[F7 Training records]
-  F5 --> F7
-  F6 --> F8[F8 Gates & status]
-  F7 --> F8
-  F5 --> F10[F10 Applicant links]
-  F6 --> F10
-  F9 --> F10
-  F10 --> F11[F11 Agreements]
-  F8 --> F12[F12 Dashboard]
-  F12 --> F13[F13 Launch]
-  F11 --> F13
+```
+phase-1/F01 … F13   full docs: build from these
+phase-2/F14 … F22   outlines: provisional, do not build
+phase-3/F23 … F28   outlines: provisional, do not build
+_TEMPLATE.md        copy for a new feature
 ```
 
-## Shared foundations (changes here affect everything)
-`withUser()`, `can()` and the role → permission map, RLS helper functions, the audit trigger, soft delete, the `worker` and `document` tables, storage buckets, and the secure link machinery. Changes to any of these need the `architect` and `db-rls-reviewer` agents and a full test run.
+## How a feature is built
+Every feature goes through stages. Each stage ends with a **stop**: the next starts only when Zak gives the go-ahead (ADR-022).
+
+| Stage | What is built | What Zak checks |
+| --- | --- | --- |
+| 0. Plan | Interview (goal, assumptions, up to 5 questions, risks), then a plan: files, tables, RLS policies, tests, docs, features affected. `architect` agent for anything structural | The plan, before any code. Any open question for this feature is answered or its default accepted |
+| 1. UI | Screens and forms with made-up sample data. Validation runs in the browser. Nothing is saved. Every state shown: loading, empty, error, validation, locked, no permission | Look and behaviour in the browser against the prototype |
+| 2. Server | Migrations (tables, RLS, grants, triggers), domain rules, permissions, server actions, with unit and RLS tests. Screens don't move. `db-rls-reviewer` after any database change | The logic, explained step by step in plain words |
+| 3. Connect | Screens call the server; sample data removed; end-to-end tests. `security-reviewer` before the PR | The feature's "Done when" in the browser; the PR |
+
+Foundation features with no screens (F1, F2, F9) skip stage 1 and 3 and are planned then built with tests.
+
+**Rules for every stage**
+- Lint, typecheck and tests pass before a stage is shown.
+- Each stage is committed separately on the feature branch (`feat/f03-auth-access` style), after Zak's OK.
+- The feature doc's status moves at each go-ahead: `not started` → `planned` → `UI approved` → `server approved` → `done`. Update `../roadmap.md` and `../status.md` too.
+- When the last stage is approved, the branch reaches `main` by pull request (template in `.github/`).
+
+## What every feature doc holds
+See `_TEMPLATE.md`. The parts Zak asked for are in every doc: **Includes**, **Scenarios and edge cases**, **Security and privacy**, **Risks to confirm** (links to `../open-questions.md`), and **Human review checkpoints**.
+
+## Rules for scenarios
+Each scenario states the expected behaviour **from the spec**, with its section. If the spec does not say, the scenario says "Not specified" and links to an open question. Never fill the gap with a guess.
+
+## Adding or changing a feature
+Copy `_TEMPLATE.md` to `phase-N/FNN-short-name.md`, add it to `../roadmap.md`, and check the **Used by** list of every feature it depends on. When a feature changes, update its **Impact if changed** and re-check every feature under **Used by**.
+
+## Shared foundations
+`withUser()`, `can()`, RLS helpers, the audit trigger, soft delete, the `worker` and `document` tables, storage buckets, secure link machinery and the shared date-rule schemas. A change to any of them needs `architect` and `db-rls-reviewer` and a full test run.

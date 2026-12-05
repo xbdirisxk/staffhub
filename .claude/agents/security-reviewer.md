@@ -11,7 +11,7 @@ You may run read-only commands: `git diff main...HEAD`, `git log`, `npm audit --
 
 ## Read first
 - `docs/specs/staffhub-spec-v3-ai.md` sections 4, 7, 10, 10a, 12, 13 and `CLAUDE.md` security rules.
-- `docs/security/README.md` and `.claude/claude-security-guidance.md`.
+- `docs/security/README.md`, `docs/security/threat-model.md`, `docs/security/pr-checklist.md` and `.claude/claude-security-guidance.md`, plus the **Security and privacy** section of the feature's doc in `docs/features/phase-N/`.
 - The diff: `git diff main...HEAD`.
 
 ## Checklist

@@ -1,0 +1,59 @@
+# Database access and RLS matrix
+
+**Draft from AI spec §7 and ADR-001.** The data-design session completes the matrix for every table, and `db-rls-reviewer` checks it.
+
+## Why two layers
+Prisma normally connects as a privileged role, which skips RLS. If the app only relied on `where branch_id = …` in code, one missed filter would leak another branch's staff health and DBS data. So the web app runs every query as the signed-in user, and Postgres checks each row itself.
+
+## `withUser(ctx, fn)`
+In `src/lib/db/with-user.ts`. One transaction per request:
+1. `set_config('request.jwt.claims', <verified claims>, true)`
+2. `set_config('app.branch_id', <current branch>, true)`
+3. `set_config('app.client_ip', <validated ip>, true)`
+4. `set local role authenticated`
+5. run the queries.
+
+All `set_config` calls are transaction-local (`true`) so nothing leaks between pooled connections. Claims come only from server-verified Supabase auth.
+
+- The raw client lives only in `src/lib/db/privileged.ts`, imported only by `worker/` and scripts. ESLint `no-restricted-imports` blocks it elsewhere (M1 "done when").
+- App connection: Supabase pooler (transaction mode, `pgbouncer=true`). Migrations: direct connection.
+- Policies, grants, helper functions, triggers and views are hand-written SQL migrations. Prisma mirrors tables only. Home of the SQL: C5.
+- Data API off for app tables (or tables in schema `app` not exposed). Revoke all from `anon`. Grant `authenticated` only what it needs. **No `delete` grant** to `authenticated` anywhere.
+
+## Helper functions
+`security definer`, `stable`, `search_path` pinned:
+| Function | Returns |
+| --- | --- |
+| `app.current_user_id()` | `auth.uid()` |
+| `app.current_branch_id()` | `current_setting('app.branch_id', true)::uuid` |
+| `app.has_branch_access(b uuid)` | user is ADMIN or assigned to `b` |
+| `app.has_role(r text[])` | user has one of the roles |
+
+Whether policies also check `aal2` from the claims: G18.
+
+## Standard branch policy
+select / update: `branch_id = app.current_branch_id() and app.has_branch_access(branch_id) and deleted_at is null`. Insert `with check` the same. The first part stops reading another branch even with access; the second stops a spoofed `app.branch_id`.
+
+## Matrix (draft)
+S = select, I = insert, U = update. "branch" = standard policy. All three roles get the same rows today except where noted.
+
+| Table | ADMIN | BRANCH_MANAGER | HR | Notes |
+| --- | --- | --- | --- | --- |
+| `branch` | S I U | S (own) | S (assigned) | create = Admin only |
+| `staff_user`, `user_branch_role` | S I U (all) | S I U (own branch) | S (own row) | `user.manage` |
+| `worker` and child record tables | S I U (branch) | S I U (branch) | S I U (branch) | standard policy |
+| `dbs_record`, `health_declaration`, `equal_opportunities` | branch + `has_role` | branch + `has_role` | branch + `has_role` | own policies so a Recruitment role can be excluded later; equal-opps never joined into profile reads |
+| `document_type`, `training_course` | S I U | S | S | shared (null branch) or own branch; `settings.manage` |
+| `document` | S I U (branch) | S I U (branch) | S I U (branch) | file fields of signed copies not updatable |
+| `agreement` | S I | S I | S I | **insert-only**: no update, no delete |
+| `gate_approval`, `date_override` | S I | S I | S I | update only for revoke (G11) |
+| `secure_link`, `link_attempt` | branch | branch | branch | link pages reach these through server code, not as a staff user (see `flows/applicant-link.md`) |
+| `worker_transfer` | S I U | S U (review) | S U (review) | insert Admin only |
+| `notification` | own + branch-wide | own + branch-wide | own + branch-wide | |
+| `audit_log` | S (via history) | S (via history) | S (via history) | no I/U/D for anyone; insert only through the security-definer trigger |
+
+## Tests (Vitest against local Supabase)
+For **every** table: (a) a user in branch A cannot read or write branch B; (b) an unassigned branch is denied even if `app.branch_id` is spoofed; (c) soft-deleted rows are invisible; (d) `authenticated` cannot update or delete `audit_log`. Plus: forbidden operations fail; sensitive tables per role; insert-only tables refuse update.
+
+## Open
+C3 (transfers vs insert-only rows), C5 (migrations home), G18 (`aal2`), how link pages are served without a staff identity (decide in the architecture session; spec §10 says the link session may only read and write its own draft and uploads).

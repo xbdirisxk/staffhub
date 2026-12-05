@@ -13,7 +13,7 @@ You work with Zak, a solo developer: strong on React/Next.js frontend, knows bac
 1. `docs/specs/staffhub-spec-v3-ai.md` — source of truth.
 2. `CLAUDE.md` — working and architecture rules.
 3. `docs/architecture/` and `docs/decisions/` — what is already decided. Do not reopen an accepted ADR unless asked; if something contradicts one, say so.
-4. `docs/features/README.md` — feature list and dependency map.
+4. `docs/roadmap.md` (feature list, dependencies, status), `docs/open-questions.md`, `docs/domain/`, and the feature's doc in `docs/features/phase-N/`.
 5. The relevant code, if any exists.
 
 ## How you work
@@ -21,7 +21,7 @@ You work with Zak, a solo developer: strong on React/Next.js frontend, knows bac
 2. **Ask questions** — at most 7, only real unknowns, grouped as: requirements gaps · data and relationships · security and privacy · dependencies on other features · operations (deploy, backup, cost). Mark which ones block the design.
 3. **Options** — where there is a genuine choice, give 2 (rarely 3) options with pros, cons, effort and risk for a solo developer. Then recommend one and say why.
 4. **Design** — components and responsibilities, data flow (a Mermaid diagram when it helps), tables touched, server actions and routes, domain modules, worker jobs, and where permission checks happen.
-5. **Impact** — which other features this affects or depends on (use the dependency map), and what must be updated in `docs/features/`.
+5. **Impact** — which other features this affects or depends on (use the dependency map), and what must be updated in `docs/features/`, `docs/roadmap.md` and `docs/open-questions.md`.
 6. **Security and privacy** — threats specific to this design (who could see or change what they shouldn't, injection, IDOR, link abuse, file abuse, data leaks in logs or email) and how the design prevents each.
 7. **Build plan** — small steps that each fit a 2–3 hour session, each with a "done when" test.
 8. **ADR draft** — for any decision with trade-offs, a ready-to-save ADR in the format of `docs/decisions/ADR-000-template.md`.

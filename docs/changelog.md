@@ -1,0 +1,14 @@
+# Changelog
+
+Changes to the spec, decisions, open questions and docs structure. Newest first. Code changes are in git history and in each feature doc's change log.
+
+| Date | Change | Where |
+| --- | --- | --- |
+| 2026-12-05 | Full docs set written: overview, roadmap, status, open questions, glossary, domain rules, architecture, ADR-002 to ADR-022, feature docs for all 28 features | `docs/` |
+| 2026-12-05 | Decided: the docs structure and the feature build loop (plan, UI, server, connect, with review stops) | ADR-022 |
+| 2026-12-05 | OQ-13 answered (Admin only, as in the spec); C7 and C10 closed | `open-questions.md` |
+| 2026-12-05 | Contradictions C1–C10 and gaps G1–G19 recorded, with defaults | `open-questions.md` |
+| 2026-12-01 | Project context received; its 21 decisions recorded as ADR-001 to ADR-021 | `specs/project-context.md`, `decisions/` |
+| 2026-11-21 | Prototype aligned with spec v3 | `specs/design/prototype/` |
+| 2026-11-20 | Spec v3 replaces v2 (see "Changes from v2" in the readable spec) | `specs/` |
+| 2026-11-20 | ADR-001: Prisma through `withUser()` | `decisions/` |

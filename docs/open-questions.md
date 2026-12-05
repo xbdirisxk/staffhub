@@ -1,0 +1,269 @@
+# Open questions, contradictions and gaps
+
+Everything that is not decided yet lives here, in one place. Nothing in this file is a requirement until Zak answers it.
+
+**How to use this file**
+- Each item has an id, the features it affects, and the **default used meanwhile**. Claude Code builds with the default and leaves a `// TBC: OQ-nn` comment in the code where it matters.
+- A feature doc lists the items that touch it under **Risks to confirm**. Deal with them when you start that feature, or whenever you have time.
+- When you answer an item: write the answer here, set its status to `answered`, record it as an ADR in `decisions/` if it has trade-offs, and update every feature doc and domain doc it touches. Add a line to `changelog.md`.
+- Never delete an item. An answered item stays, with its answer, so the history is clear.
+
+Status values: `open` · `answered` · `superseded`
+
+Last reviewed: 2026-12-05
+
+## Summary
+
+| Id | Question (short) | Blocks | Default meanwhile | Status |
+| --- | --- | --- | --- | --- |
+| OQ-01 | Gate 1 requirements | F8 | Stages 1–12 complete | open |
+| OQ-02 | DBS Adult First for Gate 1 | F8 | Not allowed (flag off) | open |
+| OQ-03 | Separation of duties at gates | F8 | Allowed, both people recorded | open |
+| OQ-04 | Stage target times | F6 | References 14 d, DBS 28 d, others none | open |
+| OQ-05 | HEIC uploads | F5, F10 | Not accepted | open |
+| OQ-06 | Email provider and DPA | F3, F10 | Behind `lib/email`; dev uses a local catcher | open |
+| OQ-07 | Retention periods | F13, F17, F20 | Nothing is purged | open |
+| OQ-08 | CQC steps for transfers | F12 | Review flag only | open |
+| OQ-09 | Phase 2 migration scope | F22 | — (Phase 2) | open |
+| OQ-10 | File backup retention and frequency | F9 | Weekly, keep last 4 | open |
+| OQ-11 | Absolute session length | F3 | 12 hours | open |
+| OQ-12 | Is a tick box enough; dropdown wording; e-signature acceptability | F10, F11, F27 | Build tick box + dropdown as specified; labels marked TBC | open |
+| OQ-13 | Who may soft-delete a signed document | F11 | Admin only | answered |
+| C1 | F5 depends on F9, but uploads come before the worker | F5, F9 | Build F5 with a stubbed scan; F9 replaces the stub | open |
+| C2 | Application form needs the agreement, but F11 comes after F10 | F10, F11 | Application declaration built in F10 | open |
+| C3 | Transfers must change insert-only rows | F2, F11, F12 | Not built until decided | open |
+| C4 | What "Agree online" means for the contract | F10, F11, F6 | Stage 10 completes only from an approved paper contract | open |
+| C5 | Where migrations live (Prisma vs Supabase CLI) | F1, F2 | Decide as an ADR before M2 | open |
+| C6 | "Missing renewal" and Leaver are Phase 2 | F8 | Phase 1 Blocked = expired document or failed check | open |
+| C7 | OQ-13 listed open but already in the spec | — | Closed: Admin only | answered |
+| C8 | "Data stays in London" vs Sentry EU and email EU | F1, F10, F13 | Record in the DPIA | open |
+| C9 | Prototype says staff drafts are saved on idle sign-out | F3 | No staff autosave | open |
+| C10 | Outdated design files, starter README, missing AGENTS import | docs | Fixed in the docs set of 2026-12-05 | answered |
+| G1 | Status for applicants who withdraw or are not hired | F5, F6 | Not modelled; ask before F5 | open |
+| G2 | Is a worker record made when a link is sent? | F5, F10 | Ask before F10 | open |
+| G3 | When stage 1 completes | F6, F10 | Ask before F6 | open |
+| G4 | Application and health form questions | F10 | Prototype 4-step form as a draft only | open |
+| G5 | Interview form and scoring fields | F6 | Notes and evidence only | open |
+| G6 | How references are requested and recorded | F6 | Recorded by staff from outside the system | open |
+| G7 | What "Identity verified" records | F6 | Approved ID document(s) + who and when | open |
+| G8 | Which courses are "mandatory training" | F4, F7, F8 | Ask before F7 | open |
+| G9 | Which course relates to each competency type | F7 | Ask before F7 | open |
+| G10 | List of "services competent to provide" | F7, F8 | Ask before F7 | open |
+| G11 | Revoking a gate approval | F8 | Columns exist; no flow | open |
+| G12 | Who changes employment status | F5 | Ask before F5 | open |
+| G13 | What can be soft-deleted in Phase 1, and undo | F2, F5 | `record.delete` for all roles; Admin fixes via support | open |
+| G14 | Who resets 2FA devices; the only Admin's device | F3 | Admin only; break-glass procedure in the runbook | open |
+| G15 | Multi-branch HR users: who assigns and removes | F3 | Admin only for extra branches | open |
+| G16 | Who receives alerts and notifications | F10, F12 | All staff in the branch | open |
+| G17 | Employee number format and who sets it | F5 | Free text, optional | open |
+| G18 | Should RLS also check `aal2`? | F2 | Ask before M2 | open |
+| G19 | Invite emails need the email provider (OQ-06) | F3 | Use the dev catcher until OQ-06 is answered | open |
+
+---
+
+## Open items from the spec (OQ-01 to OQ-13)
+
+These come from spec section 16 and PROJECT-CONTEXT section 8.
+
+### OQ-01 — Gate 1 requirements
+- **Question:** is Gate 1 "stages 1–12 complete"?
+- **Source:** AI spec §6.4, §16.1. **Affects:** F8, F6.
+- **Default meanwhile:** stages 1–12 complete, as proposed in the spec. Keep the list in one constant so it is easy to change.
+- **Answer:** —
+
+### OQ-02 — DBS Adult First for Gate 1
+- **Question:** may Gate 1 pass with a DBS Adult First check while the full certificate is pending?
+- **Source:** AI spec §6.4, §16.2. **Affects:** F8.
+- **Default meanwhile:** no. `ALLOW_DBS_ADULT_FIRST_FOR_GATE1 = false`.
+- **Answer:** —
+
+### OQ-03 — Separation of duties
+- **Question:** may the person who completed a check approve the gate for the same worker?
+- **Source:** AI spec §6.4, §16.3. **Affects:** F8.
+- **Default meanwhile:** allowed, and both the completer and the approver are recorded.
+- **Answer:** —
+
+### OQ-04 — Stage target times
+- **Question:** what are the target times per stage?
+- **Source:** AI spec §6.3, §16.4. **Affects:** F6 (amber vs red).
+- **Default meanwhile:** references 14 days, DBS 28 days, every other stage has no target (never overdue).
+- **Answer:** —
+
+### OQ-05 — HEIC uploads
+- **Question:** accept HEIC photos from iPhones?
+- **Source:** AI spec §10, §16.5. **Affects:** F5, F10.
+- **Default meanwhile:** no. PDF, JPEG and PNG only. The upload page tells iPhone users how to send a JPEG.
+- **Answer:** —
+
+### OQ-06 — Email provider
+- **Question:** which provider (UK or EU processing, with a signed DPA)?
+- **Source:** AI spec §3, §16.6. **Affects:** F3 (invites), F10 (links and alerts).
+- **Default meanwhile:** all email goes through `lib/email`; development uses a local mail catcher. No real emails until decided.
+- **Answer:** —
+
+### OQ-07 — Retention periods
+- **Question:** how long are records kept, including unsuccessful applicants and leavers?
+- **Source:** AI spec §16.7. **Affects:** F13 (go-live prerequisite), F17, F20.
+- **Default meanwhile:** nothing is purged. Must be answered before real data (F13).
+- **Answer:** —
+
+### OQ-08 — CQC steps for branch transfers
+- **Question:** which extra steps does CQC expect when a worker moves branch?
+- **Source:** AI spec §16.8. **Affects:** F12.
+- **Default meanwhile:** the review flag only. A checklist is added later.
+- **Answer:** —
+
+### OQ-09 — Phase 2 data migration scope
+- **Question:** which existing staff and documents are migrated from spreadsheets and Drive?
+- **Source:** AI spec §16.9. **Affects:** F22.
+- **Default meanwhile:** none (Phase 2).
+- **Answer:** —
+
+### OQ-10 — File backup retention
+- **Question:** keep the last 4 weekly copies? Is daily needed?
+- **Source:** AI spec §12, §16.10. **Affects:** F9.
+- **Default meanwhile:** weekly on Sunday 02:00 Europe/London, keep the last 4.
+- **Answer:** —
+
+### OQ-11 — Absolute session length
+- **Question:** how long can a session last, however active?
+- **Source:** AI spec §13, §16.11. **Affects:** F3.
+- **Default meanwhile:** 12 hours.
+- **Answer:** —
+
+### OQ-12 — Online agreement and e-signatures
+- **Question:** (a) is a tick box enough for application declarations and policy acknowledgements (Primeway's employment adviser to confirm)? (b) what are the dropdown labels? (c) is a simple electronic signature acceptable for contracts (Phase 3)?
+- **Source:** AI spec §10a, §16.12. **Affects:** F10, F11, F27.
+- **Default meanwhile:** build exactly as specified. Labels "Agree online" and "Sign on paper at the office", marked TBC.
+- **Answer:** —
+
+### OQ-13 — Who may soft-delete a signed document
+- **Question:** who may move a signed copy to the bin?
+- **Source:** PROJECT-CONTEXT §8.13.
+- **Answer (2026-12-05):** Admin only. Both specs already say so (AI spec §10a, readable spec §11). See C7.
+
+---
+
+## Contradictions (C1 to C10)
+
+Found on 2026-12-01 when the project context, both specs, the prototype and the repo were compared. The AI spec wins on behaviour unless Zak decides otherwise.
+
+### C1 — F5 depends on F9, but uploads are built before the worker
+- **What disagrees:** the feature map says F5 (worker profile and documents) depends on F9 (background worker). Milestone M4 builds staff uploads with the scan stubbed, and M8 builds the worker later.
+- **Affects:** F5, F9, roadmap order.
+- **Suggestion (used meanwhile):** F5 depends on F9 only for scanning. F5 is built with a stub that marks uploads `PENDING_SCAN` and never lets anyone open them; F9 replaces the stub. No real file is viewable before F9 is done.
+- **Answer:** —
+
+### C2 — The application form needs the agreement, but F11 comes after F10
+- **What disagrees:** the application form cannot be submitted without the online agreement (step 4, spec §10a). F11 (agreements) depends on F10 and is built after it (M10 after M9).
+- **Affects:** F10, F11.
+- **Suggestion (used meanwhile):** the `agreement` table is created in F2. F10 builds the application declaration (tick box, dropdown, agreement record). F11 adds policy acknowledgements and paper signatures.
+- **Answer:** —
+
+### C3 — Transfers must change rows that cannot change
+- **What disagrees:** a transfer updates `branch_id` on "all dependent rows" (spec §5). But `agreement` rows are insert-only (§10a), signed documents cannot change (§10a), and `audit_log` is append-only (§9).
+- **Affects:** F2 (grants, triggers), F11, F12.
+- **Options:** (a) one narrow, audited database function used only by the transfer, allowed to change `branch_id` and nothing else on those rows; (b) those rows keep their original `branch_id`, and RLS reads them through the worker's current branch.
+- **Default meanwhile:** none. Do not build transfers (M11) until this is decided as an ADR.
+- **Answer:** —
+
+### C4 — What "Agree online" means for the contract
+- **What disagrees:** the signing-preference dropdown offers "Agree online", and the readable spec calls stage 10 "Contract completed (signed or agreed)". In Phase 1, stage 10 completes only when an approved scanned paper contract exists (AI spec §6.1, §10a).
+- **Affects:** F6, F10, F11. Linked to OQ-12.
+- **Default meanwhile:** stage 10 completes only from an approved `CONTRACT_SIGNED` document. The dropdown answer is stored but does not complete anything.
+- **Answer:** —
+
+### C5 — Where migrations live
+- **What disagrees:** the AI spec §7 says "Prisma migrate with hand-written SQL". `CLAUDE.md` places SQL migrations in `supabase/`, and the Supabase CLI is installed.
+- **Affects:** F1, F2, maintainer guide.
+- **Default meanwhile:** none. Decide as an ADR in the architecture session, before M2.
+- **Answer:** —
+
+### C6 — Blocked and Leaver depend on Phase 2 features
+- **What disagrees:** compliance status says a "missing renewal" makes a worker Blocked, and Leaver is a status. Renewals (F14) and leavers (F17) are Phase 2.
+- **Affects:** F8.
+- **Suggestion (used meanwhile):** in Phase 1, Blocked = an expired document or a failed check. `LEAVER` stays in the enum and the status function, but no Phase 1 screen sets it. Whether Phase 1 has a way to change employment status is G12.
+- **Answer:** —
+
+### C7 — OQ-13 is already answered
+- **What disagrees:** PROJECT-CONTEXT lists "who may soft-delete a signed document" as open, but both specs say Admin only.
+- **Answer (2026-12-05):** closed as Admin only.
+
+### C8 — "Data stays in London" vs Sentry and email
+- **What disagrees:** all production data stays in London, but Sentry runs in the EU region and the email provider may process data in the EU.
+- **Affects:** F1, F10, F13 (DPIA).
+- **Suggestion:** record both as processors in the DPIA. Sentry receives no personal data (scrubbing on, no replay). Emails carry the first name and link only.
+- **Answer:** —
+
+### C9 — Staff drafts on idle sign-out
+- **What disagrees:** the prototype's sign-out screen says "Your drafts were saved". Only the applicant form is specified as saving automatically.
+- **Affects:** F3.
+- **Default meanwhile:** the spec wins: no staff autosave. The sign-out screen will not promise saved drafts.
+- **Answer:** —
+
+### C10 — Outdated files in the repo
+- **What disagreed:** `specs/design/` and `prototype-notes.md` describe v2 (teal accent, five roles). The root README was the Next.js starter and mentioned Vercel. `CLAUDE.md` did not import `AGENTS.md`.
+- **Answer (2026-12-05):** fixed in the docs set: design files marked outdated, README rewritten, import added.
+
+---
+
+## Gaps (G1 to G19)
+
+Things no source answers. Do not invent an answer: ask when the feature starts.
+
+### G1 — Applicants who are not hired
+Employment status has only `ACTIVE`, `INACTIVE`, `SUSPENDED`, `LEAVER`. There is no status for someone who withdraws, fails the interview or is rejected. **Affects:** F5, F6, dashboard lists, retention (OQ-07). **Ask before:** F5.
+
+### G2 — When a worker record is created
+Is a `worker` row created when a link is sent (the link needs `worker_id`), and what happens to it if the person never replies or the link expires? **Affects:** F5, F10, retention. **Ask before:** F10.
+
+### G3 — When stage 1 completes
+Does "Application received" complete on submit, or when staff approve the application in Pending review? **Affects:** F6, F10. **Ask before:** F6.
+
+### G4 — Application and health declaration questions
+The spec stores them as Zod-validated JSON but does not list the questions. Is the prototype's 4-step form the source? Health questions are special category data and may need advice. **Affects:** F10. **Ask before:** F10.
+
+### G5 — Interview form and scoring
+Listed as a recruitment record (readable spec §7) but there is no table or field list. **Affects:** F6. **Default:** notes and evidence on `worker_stage` only.
+
+### G6 — How references work
+Are references requested outside the system, or by a referee link? What is recorded for each referee, and how many are needed? **Affects:** F6. **Default:** staff record requests and outcomes; no referee link.
+
+### G7 — What "Identity verified" records
+Stage 6 has no table. **Default:** an approved ID document plus who completed the stage and when. **Affects:** F6.
+
+### G8 — Mandatory training
+Stage 12 and Gate 1 need "mandatory training", but `training_course` has no mandatory flag. Which courses count? **Affects:** F4, F7, F8.
+
+### G9 — Related training for each competency
+Stage 14 is locked until the "related course" is complete. Which course relates to which competency type? **Affects:** F7.
+
+### G10 — Services competent to provide
+Gate 2 records `services text[]` and needs `COMPETENT` for each service. Is it a fixed list, and how does a service map to competency types? **Affects:** F7, F8.
+
+### G11 — Revoking a gate
+`gate_approval` has `revoked_at/by/reason`, but no flow, permission key or trigger is specified (for example, Right to Work expires after Gate 2). **Affects:** F8. **Default:** columns exist; no revoke screen.
+
+### G12 — Changing employment status
+Who can set a worker to inactive or suspended in Phase 1, and from which screen? There is no permission key. The prototype has a "change employment status" screen. **Affects:** F5.
+
+### G13 — Soft delete in Phase 1
+Which records can be deleted from which screens? The bin and restore are Phase 2: how is a mistaken delete undone until then? **Affects:** F2, F5. **Default:** `record.delete` for all roles as in §4; an Admin restores through a support procedure.
+
+### G14 — Resetting 2FA
+Only an Admin resets lost devices. May a Branch Manager do it for their own branch? Who resets the only Admin's device? **Affects:** F3, support runbook.
+
+### G15 — HR users in several branches
+Who assigns an HR user to a second branch? Can one branch's manager remove them from another? **Affects:** F3. **Default:** only an Admin changes a user's branches outside the manager's own branch.
+
+### G16 — Who gets alerts
+Do locked-link, pending-review and infected-file alerts go to every staff user in the branch, or certain roles? **Affects:** F10, F12. **Default:** `notification.user_id = null` (all branch staff).
+
+### G17 — Employee number
+No format, and nothing says who sets it or whether it must be unique. **Affects:** F5. **Default:** optional free text, unique per branch when set.
+
+### G18 — `aal2` in RLS
+Should RLS policies also require two-step sign-in (`aal2` in the JWT claims), as a second layer behind the server check? CareHub does this. **Affects:** F2. **Ask before:** M2.
+
+### G19 — Invite emails depend on OQ-06
+M3 (auth) sends invitation emails, so the email provider question blocks auth too, not only links. **Affects:** F3. **Default:** use the development mail catcher until OQ-06 is answered.
