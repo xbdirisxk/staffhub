@@ -4,6 +4,7 @@ Changes to the spec, decisions, open questions and docs structure. Newest first.
 
 | Date | Change | Where |
 | --- | --- | --- |
+| 2026-12-05 | Zak's answers from the auth planning thread: code in one folder per feature (ADR-023); TanStack Query allowed (ADR-024); secret key in the web app for Auth admin calls (ADR-025); idle 12 hours (ADR-026); Branch Managers manage HR only, may reset their 2FA, three account states (ADR-027); Resend (ADR-028). OQ-06, G14, G19 answered; G15 partly. Specs amended to match | `CLAUDE.md`, `specs/`, `decisions/`, `open-questions.md`, `domain/`, `architecture/`, F3 |
 | 2026-12-05 | Full docs set written: overview, roadmap, status, open questions, glossary, domain rules, architecture, ADR-002 to ADR-022, feature docs for all 28 features | `docs/` |
 | 2026-12-05 | Decided: the docs structure and the feature build loop (plan, UI, server, connect, with review stops) | ADR-022 |
 | 2026-12-05 | OQ-13 answered (Admin only, as in the spec); C7 and C10 closed | `open-questions.md` |

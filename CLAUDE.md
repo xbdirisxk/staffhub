@@ -15,7 +15,8 @@ Zak builds this alone with you. He is a self-taught TypeScript/Next.js developer
 - Before writing code, explain the approach and how it works in 2–3 short paragraphs, then give complete, working code.
 - Explain backend, database, RLS and security decisions in plain words: what, why, and what would go wrong otherwise.
 - Keep changes small and reviewable (one 2–3 hour session or less).
-- Stay in the React/Next.js ecosystem. Do not add new languages or frameworks. Do not use React Query, Drizzle, AWS, Vercel, analytics or third-party scripts.
+- Stay in the React/Next.js ecosystem. Do not add new languages or frameworks, Drizzle, AWS, Vercel, analytics or third-party scripts. TanStack Query is allowed for data in Client Components (ADR-024).
+- Library choices in the docs are a starting point, not fixed rules: some were Claude's choices, not Zak's. If another library would clearly help, propose it to Zak instead of working around it. This does not loosen the architecture, security and privacy rules below, or the "do not add" list.
 - British English, sentence case in UI text and docs.
 
 ## How every task runs
@@ -39,7 +40,7 @@ Zak builds this alone with you. He is a self-taught TypeScript/Next.js developer
 
 ## Architecture rules (do not break)
 - The web app reaches the database **only through `withUser()`** (`src/lib/db/with-user.ts`), which runs each query as the signed-in user so RLS applies. The privileged Prisma client is for the worker and scripts only; ESLint blocks it elsewhere.
-- Business rules (stage dependencies, date rules, gates, compliance status, permissions) live in plain TypeScript in `src/lib/domain/` and `src/lib/permissions.ts`, with unit tests. No business rules inside pages or components.
+- Each feature's code lives in its own folder, `src/features/<feature>/` (ADR-023). Its business rules (stage dependencies, date rules, gates, compliance status) are plain TypeScript files there, with unit tests beside them. Permissions live in `src/lib/permissions.ts`. No business rules inside pages or components.
 - Every server action and route handler: verify the session on the server, require MFA (`aal2`), confirm the user's assignment to the current branch, call `can()`, validate input with Zod. Server actions are public endpoints — treat them that way.
 - The browser never talks to the database or storage directly. Supabase's Data API stays off for app tables.
 - Every table: RLS enabled, soft delete (`deleted_at`, `deleted_by`), audit trigger. No hard deletes from the app.
@@ -47,7 +48,7 @@ Zak builds this alone with you. He is a self-taught TypeScript/Next.js developer
 - Compliance status is computed when read, never stored.
 
 ## Security and privacy rules
-- Never read, print or commit `.env` files, keys or tokens. The service-role key and privileged database URL exist only in the worker's environment.
+- Never read, print or commit `.env` files, keys or tokens. The privileged database URL exists only in the worker's environment. The Supabase secret (service-role) key exists in the worker, and in the web app only for Supabase Auth admin calls in `src/lib/supabase/admin.ts`, imported only by the user-management actions; never for Storage or tables (ADR-025).
 - **Synthetic data only.** No real names, NI numbers, dates of birth, addresses or documents in code, seeds, tests, fixtures, logs, screenshots or prompts.
 - Never log personal data. Sentry runs with PII scrubbing.
 - Validate everything on the server; never trust the client.
@@ -57,12 +58,20 @@ Zak builds this alone with you. He is a self-taught TypeScript/Next.js developer
 
 ## Project layout (target — confirm in the architecture ADRs)
 ```
-src/app/            routes, layouts, server actions
-src/components/     UI (shadcn/ui based)
-src/lib/domain/     business rules (pure TS, unit-tested)
-src/lib/db/         withUser(), privileged client (restricted)
-src/lib/validation/ shared Zod schemas
-src/lib/permissions.ts
+src/app/                routes and layouts only (thin pages)
+src/features/<feature>/ one folder per feature (ADR-023):
+                          schema.ts    Zod schemas shared by forms and server
+                          *.ts         business rules (pure TS, tests beside them)
+                          data.ts      reads, through withUser()
+                          actions/     server actions, one per file
+                          hooks.ts     TanStack Query hooks for the screens
+                          components/  the feature's own UI
+src/components/ui/      shared UI (shadcn/ui based)
+src/components/form/    shared form fields
+src/lib/db/             withUser(), privileged client (restricted)
+src/lib/supabase/       Supabase Auth clients (admin.ts: Auth admin calls only)
+src/lib/actions/        server action helpers
+src/lib/permissions.ts  can(), shared by every feature
 worker/             background service (pg-boss, ClamAV, backups)
 prisma/             Prisma schema
 supabase/           local config, SQL migrations (RLS, triggers, grants)

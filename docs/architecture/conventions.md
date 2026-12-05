@@ -11,13 +11,17 @@ Rules Claude Code follows when writing StaffHub code. The spec and `CLAUDE.md` s
 ## Where code goes
 | Kind | Place |
 | --- | --- |
-| Business rules (stages, dates, gates, status) | `src/lib/domain/`, pure TS, unit-tested beside the file |
-| Permissions | `src/lib/permissions.ts` (`can()`), tested for every key × role |
-| Validation (incl. date rules) | `src/lib/validation/`, shared by form and server |
+| A feature's code | `src/features/<feature>/`: everything the feature owns, so it is found in one place (ADR-023) |
+| Business rules (stages, dates, gates, status) | plain TS files in the feature's folder, unit-tested beside the file |
+| Validation (incl. date rules) | the feature's `schema.ts`, shared by form and server |
+| Server actions | the feature's `actions/`, one action per file |
+| Reads for screens | the feature's `data.ts` (server) and `hooks.ts` (TanStack Query in Client Components, ADR-024) |
+| Permissions | `src/lib/permissions.ts` (`can()`), shared by every feature, tested for every key × role |
 | Database access | `withUser()` only. Privileged client: worker and scripts only |
 | Email | `src/lib/email/` interface; provider behind it |
-| Pages, layouts, server actions | `src/app/` |
-| UI components | `src/components/` (shadcn/ui), tokens from the prototype |
+| Pages and layouts | `src/app/`, thin: they render the feature's components |
+| A feature's own UI | the feature's `components/` |
+| Shared UI components | `src/components/ui/` (shadcn/ui) and `src/components/form/`, tokens from the prototype |
 | Background jobs | `worker/` |
 | SQL (RLS, grants, triggers, views) | migrations folder decided in C5 |
 

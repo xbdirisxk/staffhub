@@ -32,7 +32,7 @@ Everything agreed about the project as of 1 Dec 2026. Kept as received; the docs
 | PDFs | pdf-lib (Phase 2 generated PDFs; Phase 3 signature stamping) |
 | Tests | Vitest (domain rules, permissions, RLS), Playwright (end-to-end) |
 | Monitoring | Sentry, EU region, personal data scrubbed |
-| Not used | React Query, Drizzle, AWS, Vercel, analytics or any third-party scripts, new languages or frameworks |
+| Not used | Drizzle, AWS, Vercel, analytics or any third-party scripts, new languages or frameworks. (React Query was on this list; allowed from 2026-12-05, ADR-024) |
 
 ## 3. Phases
 **Phase 1 — Foundation and recruitment (beta in one pilot branch, real data).** All security, the schema and RLS are complete in this phase.
@@ -122,7 +122,7 @@ These are settled. Record them as accepted decisions; reopen one only with a new
 | 14 | **Email only** for links in Phase 1. People with no email go through staff manual entry | SMS is Phase 3 |
 | 15 | **Soft delete in the schema from day one**; bin screen in Phase 2 | Hard to retrofit |
 | 16 | **Branch transfers are an Admin-only action**, logged, with a review flag for the receiving branch | Simple; CQC steps added later as a checklist |
-| 17 | **Constants in code** for link expiry (3 days), lockout (5 attempts), upload limit (10 MB), idle timeout (30 min), stage target times. Only courses and document types are stored in the database | Fewer screens in Phase 1 |
+| 17 | **Constants in code** for link expiry (3 days), lockout (5 attempts), upload limit (10 MB), idle timeout (30 min; 12 hours from 2026-12-05, ADR-026), stage target times. Only courses and document types are stored in the database | Fewer screens in Phase 1 |
 | 18 | **Uploads:** JPEG, PNG or PDF, 10 MB, checked by content, quarantine bucket, ClamAV scan before anyone can open them, signed URLs of 60 seconds or less | Public upload page is the biggest risk |
 | 19 | **Equal opportunities data** is optional, stored separately, never shown on the profile or used in decisions | UK GDPR, fair recruitment |
 | 20 | **Two-factor:** authenticator app (TOTP) only; an Admin resets lost devices | No email codes |
@@ -135,7 +135,7 @@ These are settled. Record them as accepted decisions; reopen one only with a new
 - Audit log is append-only and enforced in the database; covers every change, approval, override, login, link event and sensitive view or download.
 - Secure links: 32+ random bytes, hashed, DOB check, lockout after 5, rate limits, expiry, link-bound `__Host-` cookie, no third-party scripts, no referrer, noindex, privacy notice shown first.
 - No personal data in logs, email bodies, Sentry or URLs. Synthetic data only in development, tests and prompts.
-- Secrets only in DigitalOcean environment settings; service-role key and privileged DB URL only in the worker.
+- Secrets only in DigitalOcean environment settings; service-role key and privileged DB URL only in the worker. (From 2026-12-05 the web app also holds the secret key for Supabase Auth admin calls only, ADR-025.)
 - Production data and backups stay in London. Primeway owns every account, the domain, the repository and the data.
 - Before real data: DPIA, applicant privacy notice, retention periods. Personal data breaches go to the ICO within 72 hours where required.
 

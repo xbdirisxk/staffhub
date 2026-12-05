@@ -1,6 +1,6 @@
 # Stages and dependencies
 
-Source: AI spec §6.1–6.3, readable spec §6; ADR-004, ADR-005. Code: `src/lib/domain/stages.ts` (names indicative; confirm in the architecture session). Enforced on the server; the UI only mirrors it.
+Source: AI spec §6.1–6.3, readable spec §6; ADR-004, ADR-005. Code: `src/features/stages/` (for example `dependencies.ts`) (names indicative; confirm in the architecture session). Enforced on the server; the UI only mirrors it.
 
 ## The 16 stages
 | # | Code | Name | Notes |

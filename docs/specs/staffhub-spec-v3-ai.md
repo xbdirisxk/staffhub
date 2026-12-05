@@ -52,15 +52,16 @@ AI (MCP connector, in-app assistant, scheduled AI tasks); built-in e-signatures 
 | Files | Supabase Storage, private buckets `quarantine` and `documents` |
 | Background | Node.js worker (DO App Platform worker component) + pg-boss + ClamAV (clamd) |
 | Backup | DigitalOcean Spaces (LON), private bucket |
-| Email | Provider with UK/EU processing + DPA (TBC); wrap behind `lib/email` interface |
+| Email | Resend (amended 2026-12-05, ADR-028; DPA before go-live); wrap behind `lib/email` interface. Supabase Auth emails go through Resend SMTP |
 | UI | Tailwind, shadcn/ui, tokens from the prototype's CSS (`docs/specs/design/prototype/index.html`, blue accent) — section 14 |
 | Forms / validation | React Hook Form + Zod (schemas shared by client and server) |
 | PDFs | pdf-lib (generated PDFs in Phase 2; signature stamping in Phase 3) |
 | Tables | TanStack Table |
 | Tests | Vitest (domain rules, permissions, RLS), Playwright (E2E) |
 | Monitoring | Sentry EU region, `sendDefaultPii: false`, scrub request bodies |
+| Client data | TanStack Query in Client Components (amended 2026-12-05, ADR-024) |
 
-Do not add: React Query, Drizzle, AWS services, Vercel, analytics or any third-party script.
+Do not add: Drizzle, AWS services, Vercel, analytics or any third-party script.
 
 ## 4. Roles and permissions
 
@@ -78,7 +79,7 @@ Roles: `ADMIN`, `BRANCH_MANAGER`, `HR`. Store roles as data; implement checks on
 | `agreement.record` (record paper signature) | ✓ | ✓ | ✓ |
 | `review.decide` (approve/reject uploads) | ✓ | ✓ | ✓ |
 | `sensitive.read` (health, DBS, equal-opps aggregate) | ✓ | ✓ | ✓ |
-| `user.manage` | all branches | own branch | ✗ |
+| `user.manage` | all users except themselves | HR in own branch only (ADR-027) | ✗ |
 | `worker.transfer` | ✓ | ✗ | ✗ |
 | `settings.manage` (courses, document types) | ✓ | ✗ | ✗ |
 | `worker.history.read` | ✓ | ✓ | ✓ |
@@ -86,7 +87,7 @@ Roles: `ADMIN`, `BRANCH_MANAGER`, `HR`. Store roles as data; implement checks on
 
 Phase 2 keys (reserve names, do not implement): `audit.search` (ADMIN), `bin.restore`, `bin.purge` (ADMIN), `export.csv`, `pdf.generate`. Phase 3: `signature.send`, `signature.cancel`.
 
-Every server action / route handler MUST: (1) verify session with Supabase server-side (`getUser`/`getClaims`, never trust the cookie payload alone); (2) require MFA level `aal2`; (3) resolve current branch and confirm the user is assigned to it; (4) call `can()`; (5) run DB work inside `withUser()`.
+Every server action / route handler MUST: (1) verify session with Supabase server-side (`getUser`/`getClaims`, never trust the cookie payload alone); (2) require MFA level `aal2` and an `ACTIVE` account (amended 2026-12-05, ADR-027); (3) resolve current branch and confirm the user is assigned to it; (4) call `can()`; (5) run DB work inside `withUser()`.
 
 ## 5. Branch model
 
@@ -96,7 +97,7 @@ Every server action / route handler MUST: (1) verify session with Supabase serve
 - Courses and document types: `branch_id null` = shared; non-null = branch-specific. Admin only.
 - Transfer (ADMIN only): one transaction that updates `worker.branch_id` and all dependent rows' `branch_id`, inserts `worker_transfer` (from, to, reason, by, at), sets `worker.transfer_review_pending = true`. Receiving BRANCH_MANAGER or HR clears it via "Mark reviewed" (logged).
 
-## 6. Domain rules (pure TypeScript in `lib/domain/`, 100% unit-tested)
+## 6. Domain rules (pure TypeScript in each feature's folder, `src/features/<feature>/`, 100% unit-tested; ADR-023)
 
 ### 6.1 Stages
 ```
@@ -218,7 +219,7 @@ Conventions: `uuid` PK default `gen_random_uuid()`; `created_at/created_by/updat
 | Table | Key columns / notes |
 | --- | --- |
 | `branch` | name, code, active |
-| `staff_user` | id = `auth.users.id`, full_name, email, active, invited_by |
+| `staff_user` | id = `auth.users.id`, full_name, email, status (`INVITED`/`ACTIVE`/`DEACTIVATED`; amended 2026-12-05, ADR-027), invited_by, invited_at, setup_completed_at |
 | `user_branch_role` | user_id, branch_id (null for ADMIN = all), role enum |
 | `worker` | branch_id, employee_no, names, dob, ni_number, contact, address, emergency contact, job_title, employment_type, hours, line_manager_id, start_date, first_independent_shift_date, employment_status, transfer_review_pending, entered_by_staff (bool), source (`LINK` / `STAFF`) |
 | `worker_stage` | worker_id, stage enum, started_at, completed_at, completed_by, status_detail, evidence notes; unique (worker_id, stage) |
@@ -302,14 +303,14 @@ Per branch. Items: submitted applications and `PENDING_REVIEW` documents. Action
 | `expire-links` | every 15 min |
 | `backup-files` | weekly (Sun 02:00 Europe/London); copy both buckets to Spaces; keep last 4 copies (TBC) |
 
-pg-boss in the same Postgres; singleton scheduling. The worker holds the service-role key and privileged DB URL; the web app holds neither. ClamAV needs ~1.5–2 GB RAM; size the worker instance accordingly and keep `freshclam` updates running.
+pg-boss in the same Postgres; singleton scheduling. The worker holds the service-role key and privileged DB URL. The web app never holds the privileged DB URL; it holds the Supabase secret key only for Supabase Auth admin calls (amended 2026-12-05, ADR-025). ClamAV needs ~1.5–2 GB RAM; size the worker instance accordingly and keep `freshclam` updates running.
 
 ## 13. Auth and session security
 
-- Invite-only accounts (Admin / Branch Manager invites). No public sign-up (disable in Supabase).
+- Invite-only accounts. Admin invites anyone; a Branch Manager invites HR into their own branch (ADR-027). No public sign-up (disable in Supabase).
 - Password: min 12 chars, breached-password check if available.
 - TOTP MFA enrolment forced on first login; every protected route requires `aal2`.
-- Idle timeout 30 min (`IDLE_TIMEOUT_MINUTES`), absolute session 12 h (TBC).
+- Idle timeout 12 h (`IDLE_TIMEOUT_MINUTES`; amended 2026-12-05, ADR-026), absolute session 12 h (TBC).
 - Security headers on all routes: CSP (nonce-based), HSTS, `X-Frame-Options: DENY` / `frame-ancestors 'none'`, `Referrer-Policy: strict-origin-when-cross-origin` (no-referrer on link pages), `Permissions-Policy` minimal.
 - Server actions: validate input with Zod; check origin (Next.js default) — do not disable.
 - Secrets only in DO encrypted env vars; `.env*` git-ignored; Dependabot + `npm audit` in CI.
@@ -332,7 +333,7 @@ pg-boss in the same Postgres; singleton scheduling. The worker holds the service
 | M2 | Schema + SQL migrations: tables, enums, RLS, helpers, soft delete, audit trigger; synthetic seed | RLS test suite (section 7) passes; audit immutability test passes |
 | M3 | Auth: invite, login, forced TOTP, idle timeout, branch switcher, `withUser`, `can()` | E2E: user without MFA cannot reach any page; HR in branch A cannot open branch B worker by URL |
 | M4 | Worker profile + document types (Admin) + staff upload via quarantine (scan stubbed) | Profile CRUD with audit rows; sensitive tables gated by policy |
-| M5 | Stages, hard deps, stage states, date rules + override | 100% unit coverage of `lib/domain`; override creates badge + audit row |
+| M5 | Stages, hard deps, stage states, date rules + override | 100% unit coverage of the stage and date rules; override creates badge + audit row |
 | M6 | Induction, training, shadowing, competency records | Stage 11–14 evidence linked; competency rule enforced |
 | M7 | Gates + "Why blocked?" + computed compliance status (TS + SQL agree) | Gate 2 impossible via API when any requirement missing (test) |
 | M8 | Worker service: pg-boss, ClamAV scan, link expiry, weekly backup | EICAR test file is rejected and never viewable; backup restores a sample file |
@@ -348,7 +349,7 @@ pg-boss in the same Postgres; singleton scheduling. The worker holds the service
 3. Separation of duties: can the same user complete a check and approve the gate?
 4. Stage target times (references 14 d, DBS 28 d?).
 5. Accept HEIC uploads?
-6. Email provider + DPA.
+6. Email provider + DPA. (Answered 2026-12-05: Resend, ADR-028; DPA still to sign.)
 7. Retention periods (incl. unsuccessful applicants).
 8. CQC steps for transfers.
 9. Phase 2 data migration scope.

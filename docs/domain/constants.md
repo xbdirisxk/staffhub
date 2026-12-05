@@ -1,6 +1,6 @@
 # Constants
 
-Fixed values kept in code in Phase 1 (ADR-017). Only training courses and document types are stored in the database. Settings screens for some of these are Phase 3 (F26). Keep them in one module (for example `src/lib/domain/constants.ts`) so each has one home.
+Fixed values kept in code in Phase 1 (ADR-017). Only training courses and document types are stored in the database. Settings screens for some of these are Phase 3 (F26). Each constant lives in the `constants.ts` of the feature that owns it (for example `src/features/auth/constants.ts`), so each has one home, and this table lists them all.
 
 | Constant | Value | Source | Open? |
 | --- | --- | --- | --- |
@@ -10,7 +10,7 @@ Fixed values kept in code in Phase 1 (ADR-017). Only training courses and docume
 | Upload size limit | 10 MB per file | §10 | |
 | Upload types | `application/pdf`, `image/jpeg`, `image/png` | §10 | HEIC: OQ-05 |
 | Signed URL lifetime | ≤ 60 seconds | §10 | |
-| `IDLE_TIMEOUT_MINUTES` | 30 | §13 | |
+| `IDLE_TIMEOUT_MINUTES` | 720 (12 hours) | §13, ADR-026 | Supabase's own inactivity timeout is 10 minutes longer (12 h 10 min) |
 | Absolute session length | 12 hours | §13 | OQ-11 |
 | Password minimum | 12 characters, breached-password check if available | §13 | |
 | `TARGET_DAYS` | references 14, DBS 28, others none | §6.3 | OQ-04 |

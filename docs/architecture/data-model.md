@@ -14,7 +14,7 @@
 | Table | Key columns / notes | Sensitive | Feature |
 | --- | --- | --- | --- |
 | `branch` | name, code, active | | F3, F4 |
-| `staff_user` | id = `auth.users.id`, full_name, email, active, invited_by | | F3 |
+| `staff_user` | id = `auth.users.id`, full_name, email, status (`INVITED`/`ACTIVE`/`DEACTIVATED`, ADR-027), invited_by, invited_at, setup_completed_at | | F3 |
 | `user_branch_role` | user_id, branch_id (null for ADMIN = all), role enum | | F3 |
 | `worker` | branch_id, employee_no, names, dob, ni_number, contact, address, emergency contact, job_title, employment_type, hours, line_manager_id, start_date, first_independent_shift_date, employment_status, transfer_review_pending, entered_by_staff, source (`LINK`/`STAFF`) | personal | F5 |
 | `worker_stage` | worker_id, stage enum, started_at, completed_at, completed_by, status_detail, evidence notes; unique (worker_id, stage) | | F6 |

@@ -19,3 +19,5 @@ Fewer screens in Phase 1.
 
 ## Consequences
 Changing a constant needs a code change and deploy. Settings screens are F26. See `domain/constants.md`.
+
+Later change: the idle timeout became 12 hours on 2026-12-05 (ADR-026). The rest of this decision stands.

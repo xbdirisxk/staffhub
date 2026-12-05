@@ -97,7 +97,7 @@ There are three roles. Each user is assigned to one or more branches and only ev
 | Send links; approve or reject uploads | Yes | Yes | Yes |
 | Health declaration, DBS details, confidential notes | Yes | Yes | Yes |
 | Generate PDFs and exports (Phase 2) | Yes | Yes | Yes |
-| Manage users | All branches | Own branch | No |
+| Manage users | All users | HR users in own branch | No |
 | Transfer a worker between branches | Yes | No | No |
 | Change courses, document types and settings | Yes | No | No |
 | View a worker's history | Yes | Yes | Yes |
@@ -114,7 +114,7 @@ Each branch works as a separate system for its users, but there is one codebase 
 
 - **No combined dashboard.** Admin picks a branch from the branch switcher and sees only that branch. HR users with several branches use the same switcher.
 - **Shared settings.** Only Admin adds or changes training courses and document types, either shared by all branches or for one branch.
-- **Users** are created per branch. Branch Managers manage users in their own branch; Admin manages all. Only Admin creates branches.
+- **Users** are created per branch. Branch Managers manage HR users in their own branch, including resetting a lost authenticator app; only Admin invites or manages Branch Managers (amended 2026-12-05). A user account is invited, active or deactivated. Only Admin creates branches.
 - **Transfers.** Only Admin can move a worker to another branch. The record moves with its full history, the transfer is logged with a reason, and the worker shows a "Transfer review" flag in the receiving branch until a Branch Manager or HR user there confirms they have reviewed compliance. Any extra CQC steps are added later as a checklist.
 
 ## 6. Staff journey, gates and compliance status
@@ -345,7 +345,7 @@ Built into the system: no external provider, no per-signature fee, and contracts
 - Business logic (stage dependencies, date rules, gate requirements, status calculation and permissions) lives in plain TypeScript modules, not in pages or components, so it is testable and shared.
 - Every server action and route checks the user's session, role and current branch before doing anything.
 - The browser never queries the database or storage directly. Database tables are not exposed through Supabase's public Data API.
-- The Supabase service-role key and the privileged database connection exist only in the worker and in migrations, never in the web app or the browser.
+- The privileged database connection exists only in the worker and in migrations, never in the web app or the browser. The Supabase secret key exists in the worker, and in the web app's server only for sign-in administration (inviting users, blocking a sign-in, removing an authenticator app); never in the browser (amended 2026-12-05).
 - Every rule and permission has automated tests, including tests that prove one branch cannot read another branch's data.
 
 ## 15. Security, hosting and backups (all Phase 1)
@@ -357,7 +357,7 @@ All production data and backups stay in London: Supabase eu-west-2 and DigitalOc
 **Access and data protection:**
 
 - Two-factor login is mandatory for every staff account before any data can be seen.
-- Idle session timeout (30 minutes to start) and an absolute session limit.
+- Idle session timeout (12 hours; amended 2026-12-05) and an absolute session limit.
 - Strong password rules, and invite-only accounts.
 - Encryption in transit (TLS) and at rest.
 - Private storage with short-lived signed URLs; every sensitive download logged.

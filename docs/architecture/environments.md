@@ -13,10 +13,11 @@
 | --- | --- | --- | --- |
 | Supabase URL and publishable/anon key | ✓ | ✓ | ✓ |
 | Pooled database URL for `withUser()` | ✓ | | ✓ |
-| Service-role key | **never** | ✓ | ✓ (local stack only) |
+| Service-role (secret) key | Supabase Auth admin calls only, in `src/lib/supabase/admin.ts` (ADR-025) | ✓ | ✓ (local stack only) |
 | Privileged / direct database URL | **never** | ✓ | ✓ (migrations) |
 | Spaces credentials | | ✓ | |
-| Email provider key | ✓ | ✓ if the worker sends | dev catcher |
+| Email provider key (Resend, ADR-028) | ✓ for app emails | ✓ if the worker sends | dev catcher |
+| Resend SMTP password for auth emails | kept in Supabase's auth settings, not the app | | |
 | Sentry DSN | ✓ | ✓ | optional |
 
 - Secrets live only in DigitalOcean's encrypted settings. `.env*` files are git-ignored and never read by Claude Code.

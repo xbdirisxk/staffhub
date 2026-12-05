@@ -1,6 +1,6 @@
 # Gates and compliance status
 
-Source: AI spec §6.4–6.5, readable spec §6; ADR-005, ADR-007. Code: `src/lib/domain/gates.ts`, `src/lib/domain/compliance-status.ts` plus a SQL function for list filtering.
+Source: AI spec §6.4–6.5, readable spec §6; ADR-005, ADR-007. Code: `src/features/gates/` (for example `gates.ts`, `compliance-status.ts`) plus a SQL function for list filtering.
 
 ## Gate 1 — Approved for shadowing
 - Requirements: **stages 1–12 complete** (proposed, OQ-01).
