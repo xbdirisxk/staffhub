@@ -30,6 +30,13 @@ ADR-001 to ADR-021 are the decisions agreed before the build (`../specs/project-
 | [ADR-020](ADR-020-totp-only.md) | Two-factor by authenticator app only | accepted |
 | [ADR-021](ADR-021-design-follows-prototype.md) | Design follows the v3 prototype | accepted |
 | [ADR-022](ADR-022-docs-structure-and-build-loop.md) | Docs structure and the feature build loop | accepted |
+| [ADR-023](ADR-023-feature-folders.md) | Code in one folder per feature | accepted |
+| [ADR-024](ADR-024-tanstack-query.md) | TanStack Query for data in Client Components | accepted |
+| [ADR-025](ADR-025-auth-admin-key-in-web-app.md) | The web app may use the Supabase secret key for Auth admin calls only | accepted |
+| [ADR-026](ADR-026-idle-timeout-12-hours.md) | Idle sign-out after 12 hours | accepted |
+| [ADR-027](ADR-027-managing-users.md) | Who manages users, resets two-step and the three account states | accepted |
+| [ADR-028](ADR-028-resend-email.md) | Resend for email | accepted |
+| [ADR-029](ADR-029-vercel-until-digitalocean.md) | Vercel during development and production tests, then DigitalOcean | accepted |
 
 ## Expected next (architecture session)
-Where migrations live (C5) · folder structure · local development with the Supabase CLI · how the worker is deployed · email provider (OQ-06) · how transfers treat insert-only rows (C3) · `aal2` in RLS (G18).
+Where migrations live (C5) · local development with the Supabase CLI · how the worker is deployed · how transfers treat insert-only rows (C3) · `aal2` in RLS (G18).

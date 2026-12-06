@@ -43,7 +43,7 @@ You may run read-only commands: `git diff main...HEAD`, `git log`, `npm audit --
 - [ ] Checkbox never pre-ticked, dropdown has no default, server rejects submission without both; record stores who, what (document copy and hash), when and where; insert-only.
 
 **Secrets, config and dependencies**
-- [ ] No secrets in code, tests, logs or commits; `.env*` ignored; service-role key and privileged DB URL never reachable from the web app or the browser (check `NEXT_PUBLIC_` variables).
+- [ ] No secrets in code, tests, logs or commits; `.env*` ignored; privileged DB URL never reachable from the web app or the browser; the secret (service-role) key never in the browser, and in the web app only inside `src/lib/supabase/admin.ts` for Supabase Auth admin calls (ADR-025); `admin.ts` exports named functions only, never the client, and only `src/features/users/actions/` imports it (check `NEXT_PUBLIC_` variables).
 - [ ] Security headers present (CSP, HSTS, frame-ancestors none, referrer policy, permissions policy).
 - [ ] `npm audit --omit=dev` has no high or critical issues; new dependencies are justified and maintained.
 

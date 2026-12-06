@@ -59,7 +59,7 @@ OQ-04 targets · C4 stage 10 · G3 · G5 · G6 · G7 · gap 10.
 - **Connect / before merge:** try scenarios 1, 3, 4 in the browser; see the badge and the audit row.
 
 ## Done when
-- [ ] 100% unit coverage of `lib/domain` for stages and date rules.
+- [ ] 100% unit coverage of the stage and date rule files in `src/features/`.
 - [ ] An override creates the badge and an audit row.
 - [ ] Hard dependencies enforced through the API.
 

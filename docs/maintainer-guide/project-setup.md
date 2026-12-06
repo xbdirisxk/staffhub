@@ -72,7 +72,7 @@ npx supabase init
 ```
 This creates the `supabase/` folder. **Don't** create or link a cloud project yet. That happens in M2/M3, after the data model is designed. When you do:
 - Create the project in **London (eu-west-2)**, with separate projects for staging and production.
-- Turn off the Data API for app tables, and keep the service-role key out of the web app.
+- Turn off the Data API for app tables. The secret key goes in the web app only for Supabase Auth admin calls (ADR-025).
 
 ## 7. First commit through a pull request
 ```bash

@@ -36,7 +36,7 @@ graph TB
   WRK --> SEN
 ```
 - The **browser never talks to the database or storage directly.** Supabase's Data API stays off for app tables; `anon` has no access.
-- The **web app** holds neither the service-role key nor the privileged database URL. It reaches Postgres only through `withUser()`.
+- The **web app** never holds the privileged database URL, and reaches Postgres only through `withUser()`. It holds the Supabase secret key for one job only: Supabase Auth admin calls (invite, block a sign-in, remove an authenticator app) in `src/lib/supabase/admin.ts`, made after the action has checked who is asking (ADR-025). It never uses the key to read or write app tables.
 - The **worker** holds the service-role key and privileged URL. It scans uploads, expires links and backs up files (F9).
 
 ## Request lifecycle (staff)
@@ -58,13 +58,16 @@ sequenceDiagram
 
 ## Folder layout (target — confirm in the architecture ADRs)
 ```
-src/app/            routes, layouts, server actions
-src/components/     UI (shadcn/ui based)
-src/lib/domain/     business rules (pure TS, unit-tested)
-src/lib/db/         withUser(), privileged client (restricted)
-src/lib/validation/ shared Zod schemas
-src/lib/email/      email interface (provider TBC)
-src/lib/permissions.ts
+src/app/                routes and layouts only (thin pages)
+src/features/<feature>/ one folder per feature: schema.ts, business rules, data.ts,
+                        actions/, hooks.ts, components/ (ADR-023)
+src/components/ui/      shared UI (shadcn/ui based)
+src/components/form/    shared form fields
+src/lib/db/             withUser(), privileged client (restricted)
+src/lib/supabase/       Supabase Auth clients (admin.ts: Auth admin calls only)
+src/lib/actions/        server action helpers
+src/lib/email/          email interface (Resend, ADR-028)
+src/lib/permissions.ts  can(), shared by every feature
 worker/             background service (pg-boss, ClamAV, backups)
 prisma/             Prisma schema
 supabase/           local config, SQL migrations (see C5)
@@ -76,4 +79,4 @@ docs/
 - C5: where SQL migrations live (Prisma migrate vs Supabase CLI).
 - How the worker is deployed and sized (ClamAV needs about 1.5–2 GB RAM).
 - Staging environment shape (`environments.md`).
-- Email provider (OQ-06).
+- Email provider: answered, Resend (ADR-028). Folder layout: answered, one folder per feature (ADR-023).

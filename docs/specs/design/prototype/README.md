@@ -49,7 +49,7 @@ Three fixed roles: **Admin**, **Branch Manager**, **HR**. Use **View as** (botto
 - **No daily summary email** in Phase 1; the dashboard button now opens Pending review.
 - **Transfers are Admin-only** (`transfer` permission).
 - **Uploads:** JPEG, PNG or PDF, up to 10 MB, virus scanned before anyone can open them.
-- **Sessions:** idle sign-out is 30 minutes. Two-factor uses an authenticator app only, and an Admin resets lost devices (no email codes).
+- **Sessions:** idle sign-out is 30 minutes in the prototype; the app uses 12 hours (ADR-026). Two-factor uses an authenticator app only, and an Admin resets lost devices (no email codes).
 - The **assessor confirmation** on competency forms is a tick box tied to the signed-in user, not a drawn signature.
 
 ## Still to confirm (from the spec)

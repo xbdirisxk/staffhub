@@ -1,6 +1,6 @@
 # Date rules and override
 
-Source: AI spec §6.6, readable spec §8. Code: shared Zod schemas in `src/lib/validation/` used by forms **and** server; rule logic in `src/lib/domain/`.
+Source: AI spec §6.6, readable spec §8. Code: shared Zod schemas in the feature's `schema.ts`, used by forms **and** server; rule logic in plain TS files in the same feature folder (ADR-023).
 
 ## Rules
 Rules apply only when both dates exist.

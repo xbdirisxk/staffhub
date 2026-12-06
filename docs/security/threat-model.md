@@ -19,7 +19,8 @@ Staff identity documents, Right to Work, DBS and health data (UK GDPR special ca
 | XSS | React escaping; nonce-based CSP; no `dangerouslySetInnerHTML` | F3, F13 |
 | SQL injection | Prisma; raw SQL only as tagged templates | all |
 | Leaks through logs, email or monitoring | No personal data in logs, emails, Sentry or URLs; scrubbing on | all |
-| Leaked secrets | Secrets only in DO env; service-role key only in the worker; Claude Code denied `.env` | F1, F9 |
+| Leaked secrets | Secrets only in DO env; privileged DB URL only in the worker; the secret key in the worker and, for Auth admin calls only, the web app server (ADR-025). A leaked web-app key would also open Storage, so `admin.ts` exports named Auth functions only; Claude Code denied `.env` | F1, F9 |
+| Unattended signed-in computer | 12 hour idle limit (ADR-026): accepted risk; staff lock their screens; sign out on shared computers | F3 |
 | Tampering with evidence | Append-only audit log; insert-only agreements; signed copies cannot be replaced | F2, F11 |
 | Pre-ticked or forged consent | Tick box never pre-ticked; server requires explicit answers; who/what/when/where stored | F10, F11 |
 | Lost files or database | Daily DB backups (Supabase Pro, 7 days); weekly file backups to Spaces; tested restores | F9, F13 |

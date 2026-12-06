@@ -40,7 +40,7 @@ S = select, I = insert, U = update. "branch" = standard policy. All three roles 
 | Table | ADMIN | BRANCH_MANAGER | HR | Notes |
 | --- | --- | --- | --- | --- |
 | `branch` | S I U | S (own) | S (assigned) | create = Admin only |
-| `staff_user`, `user_branch_role` | S I U (all) | S I U (own branch) | S (own row) | `user.manage` |
+| `staff_user`, `user_branch_role` | S (all); I U (all but own row) | S (own branch); I U (HR in own branch, not own row; `with check` keeps role HR and the manager's branch; no email change) | S (own row) | `user.manage` (ADR-027) |
 | `worker` and child record tables | S I U (branch) | S I U (branch) | S I U (branch) | standard policy |
 | `dbs_record`, `health_declaration`, `equal_opportunities` | branch + `has_role` | branch + `has_role` | branch + `has_role` | own policies so a Recruitment role can be excluded later; equal-opps never joined into profile reads |
 | `document_type`, `training_course` | S I U | S | S | shared (null branch) or own branch; `settings.manage` |

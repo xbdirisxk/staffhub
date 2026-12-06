@@ -10,7 +10,7 @@ Everything that is not decided yet lives here, in one place. Nothing in this fil
 
 Status values: `open` · `answered` · `superseded`
 
-Last reviewed: 2026-12-05
+Last reviewed: 2026-12-05 (OQ-06, G14, G19 answered; G15 partly)
 
 ## Summary
 
@@ -21,7 +21,7 @@ Last reviewed: 2026-12-05
 | OQ-03 | Separation of duties at gates | F8 | Allowed, both people recorded | open |
 | OQ-04 | Stage target times | F6 | References 14 d, DBS 28 d, others none | open |
 | OQ-05 | HEIC uploads | F5, F10 | Not accepted | open |
-| OQ-06 | Email provider and DPA | F3, F10 | Behind `lib/email`; dev uses a local catcher | open |
+| OQ-06 | Email provider and DPA | F3, F10 | Resend (ADR-028); DPA still to sign before go-live | answered |
 | OQ-07 | Retention periods | F13, F17, F20 | Nothing is purged | open |
 | OQ-08 | CQC steps for transfers | F12 | Review flag only | open |
 | OQ-09 | Phase 2 migration scope | F22 | — (Phase 2) | open |
@@ -39,6 +39,7 @@ Last reviewed: 2026-12-05
 | C8 | "Data stays in London" vs Sentry EU and email EU | F1, F10, F13 | Record in the DPIA | open |
 | C9 | Prototype says staff drafts are saved on idle sign-out | F3 | No staff autosave | open |
 | C10 | Outdated design files, starter README, missing AGENTS import | docs | Fixed in the docs set of 2026-12-05 | answered |
+| C11 | Real data during "production tests" on Vercel vs "data stays in London" | F1, F3, F13 | Synthetic data only while the app is on Vercel | open |
 | G1 | Status for applicants who withdraw or are not hired | F5, F6 | Not modelled; ask before F5 | open |
 | G2 | Is a worker record made when a link is sent? | F5, F10 | Ask before F10 | open |
 | G3 | When stage 1 completes | F6, F10 | Ask before F6 | open |
@@ -52,12 +53,13 @@ Last reviewed: 2026-12-05
 | G11 | Revoking a gate approval | F8 | Columns exist; no flow | open |
 | G12 | Who changes employment status | F5 | Ask before F5 | open |
 | G13 | What can be soft-deleted in Phase 1, and undo | F2, F5 | `record.delete` for all roles; Admin fixes via support | open |
-| G14 | Who resets 2FA devices; the only Admin's device | F3 | Admin only; break-glass procedure in the runbook | open |
-| G15 | Multi-branch HR users: who assigns and removes | F3 | Admin only for extra branches | open |
+| G14 | Who resets 2FA devices; the only Admin's device | F3 | Admin anyone; Branch Manager HR in own branch (ADR-027); only Admin's device: runbook | answered |
+| G15 | Multi-branch HR users: who assigns and removes | F3 | Admin only for extra branches; a Branch Manager may deactivate them (ADR-027) | open |
 | G16 | Who receives alerts and notifications | F10, F12 | All staff in the branch | open |
 | G17 | Employee number format and who sets it | F5 | Free text, optional | open |
 | G18 | Should RLS also check `aal2`? | F2 | Ask before M2 | open |
-| G19 | Invite emails need the email provider (OQ-06) | F3 | Use the dev catcher until OQ-06 is answered | open |
+| G19 | Invite emails need the email provider (OQ-06) | F3 | Resend through Supabase Auth SMTP (ADR-028) | answered |
+| G20 | Safeguards around a 2FA reset | F3 | Sign the user's sessions out, write `MFA_RESET`; identity check and email to the user to confirm | open |
 
 ---
 
@@ -99,7 +101,7 @@ These come from spec section 16 and PROJECT-CONTEXT section 8.
 - **Question:** which provider (UK or EU processing, with a signed DPA)?
 - **Source:** AI spec §3, §16.6. **Affects:** F3 (invites), F10 (links and alerts).
 - **Default meanwhile:** all email goes through `lib/email`; development uses a local mail catcher. No real emails until decided.
-- **Answer:** —
+- **Answer (2026-12-05, Zak):** Resend, as in CareHub. Supabase Auth sends invitation and reset emails through Resend's SMTP; app emails go through `lib/email`. A DPA with Resend is still needed before go-live, and Resend keeps logs outside the UK (see C8). ADR-028.
 
 ### OQ-07 — Retention periods
 - **Question:** how long are records kept, including unsuccessful applicants and leavers?
@@ -193,6 +195,7 @@ Found on 2026-12-01 when the project context, both specs, the prototype and the 
 - **What disagrees:** all production data stays in London, but Sentry runs in the EU region and the email provider may process data in the EU.
 - **Affects:** F1, F10, F13 (DPIA).
 - **Suggestion:** record both as processors in the DPIA. Sentry receives no personal data (scrubbing on, no replay). Emails carry the first name and link only.
+- **Note (2026-12-05):** the email provider is Resend (ADR-028), which keeps its logs in the US. Record it in the DPIA with its transfer safeguards.
 - **Answer:** —
 
 ### C9 — Staff drafts on idle sign-out
@@ -204,6 +207,12 @@ Found on 2026-12-01 when the project context, both specs, the prototype and the 
 ### C10 — Outdated files in the repo
 - **What disagreed:** `specs/design/` and `prototype-notes.md` describe v2 (teal accent, five roles). The root README was the Next.js starter and mentioned Vercel. `CLAUDE.md` did not import `AGENTS.md`.
 - **Answer (2026-12-05):** fixed in the docs set: design files marked outdated, README rewritten, import added.
+
+### C11 — Real data while the app is on Vercel
+- **What disagrees:** Zak said on 2026-12-05 that the app runs on Vercel during development and production tests, then moves to DigitalOcean (ADR-029). The spec says production data stays in London, and Vercel is a US company whose app servers process every request, including health and DBS data on screen.
+- **Affects:** F1, F3, F13 (DPIA).
+- **Default meanwhile:** synthetic data only while the app is on Vercel, with its functions set to the London region. Real staff or applicant data waits for DigitalOcean, or for a DPIA entry with Vercel's DPA and transfer safeguard.
+- **Answer:** —
 
 ---
 
@@ -252,9 +261,11 @@ Which records can be deleted from which screens? The bin and restore are Phase 2
 
 ### G14 — Resetting 2FA
 Only an Admin resets lost devices. May a Branch Manager do it for their own branch? Who resets the only Admin's device? **Affects:** F3, support runbook.
+**Answer (2026-12-05, Zak):** yes, a Branch Manager may reset the authenticator app of HR users in their own branch; an Admin may reset anyone's. The only Admin's own device stays a runbook procedure. ADR-027.
 
 ### G15 — HR users in several branches
 Who assigns an HR user to a second branch? Can one branch's manager remove them from another? **Affects:** F3. **Default:** only an Admin changes a user's branches outside the manager's own branch.
+**Partly answered (2026-12-05, Zak):** the Branch Manager of branch A may deactivate an HR user who also works in branch B; the account is then off in every branch (ADR-027). Who adds a second branch is still open.
 
 ### G16 — Who gets alerts
 Do locked-link, pending-review and infected-file alerts go to every staff user in the branch, or certain roles? **Affects:** F10, F12. **Default:** `notification.user_id = null` (all branch staff).
@@ -267,3 +278,7 @@ Should RLS policies also require two-step sign-in (`aal2` in the JWT claims), as
 
 ### G19 — Invite emails depend on OQ-06
 M3 (auth) sends invitation emails, so the email provider question blocks auth too, not only links. **Affects:** F3. **Default:** use the development mail catcher until OQ-06 is answered.
+**Answer (2026-12-05):** OQ-06 is answered (Resend, ADR-028).
+
+### G20 — Safeguards around a 2FA reset
+After a reset only the password protects the account until the user sets up a new app, so someone with a phished password could set one up first. Should the manager check the person's identity outside the system before resetting, and should the user get an email telling them it happened? **Affects:** F3, support runbook. **Default:** the reset signs the user's sessions out and writes an `MFA_RESET` audit event; the identity check and the email wait for Zak's answer. Raised by the security review of the docs on 2026-12-05.

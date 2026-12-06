@@ -39,7 +39,7 @@ No user actions. Runs as `WORKER_JOB` in the audit log.
 Uses the privileged client (bypasses RLS) — so every query must scope by id carefully. Writes `document`, `secure_link`, `notification`, `audit_log`.
 
 ## Security and privacy
-Holds the service-role key and privileged URL; the web app holds neither. Spaces bucket private, London. No personal data in job logs.
+Holds the service-role key and privileged URL. The web app never holds the privileged URL, and uses the secret key only for Supabase Auth admin calls (ADR-025). Spaces bucket private, London. No personal data in job logs.
 
 ## Risks to confirm
 OQ-10 · C1 · gaps 2, 7.

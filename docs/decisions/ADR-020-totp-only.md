@@ -18,4 +18,4 @@ TOTP authenticator app only. An Admin resets lost devices.
 Email codes are weaker.
 
 ## Consequences
-Who else may reset, and the only-Admin case, is G14.
+Who else may reset, and the only-Admin case, is G14. Answered on 2026-12-05 by ADR-027: a Branch Manager may reset HR in their own branch.

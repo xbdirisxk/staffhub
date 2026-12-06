@@ -1,6 +1,6 @@
 # Domain rules
 
-The business rules of StaffHub in plain words, one file per area. Each rule links to the spec section it comes from and names where its code and tests live. In code these rules live only in `src/lib/domain/` and `src/lib/permissions.ts`, as plain TypeScript with unit tests (100% coverage of `lib/domain`), never in pages or components.
+The business rules of StaffHub in plain words, one file per area. Each rule links to the spec section it comes from and names where its code and tests live. In code these rules live in plain TypeScript files in each feature's folder, `src/features/<feature>/`, and in `src/lib/permissions.ts`, with unit tests beside them (100% coverage of the rule files), never in pages or components (ADR-023).
 
 | File | Rules | Spec |
 | --- | --- | --- |

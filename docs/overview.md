@@ -37,7 +37,7 @@ graph LR
 All security, the schema, RLS, audit and soft delete are complete in Phase 1. Details: `roadmap.md`.
 
 ## Stack (fixed)
-Next.js App Router with server actions on DigitalOcean App Platform (London) · Prisma, only through `withUser()` · Supabase Postgres, Auth (TOTP 2FA) and Storage (eu-west-2) · Node.js worker with pg-boss and ClamAV · DigitalOcean Spaces for file backups · Tailwind and shadcn/ui · React Hook Form and Zod · TanStack Table · pdf-lib (later phases) · Vitest and Playwright · Sentry EU with PII scrubbed. Not used: React Query, Drizzle, AWS, Vercel, analytics, third-party scripts. Full table: AI spec §3, `architecture/overview.md`.
+Next.js App Router with server actions on DigitalOcean App Platform (London), on Vercel during development and production tests (ADR-029) · Prisma, only through `withUser()` · Supabase Postgres, Auth (TOTP 2FA) and Storage (eu-west-2) · Node.js worker with pg-boss and ClamAV · DigitalOcean Spaces for file backups · Tailwind and shadcn/ui · React Hook Form and Zod · TanStack Query and TanStack Table · pdf-lib (later phases) · Vitest and Playwright · Sentry EU with PII scrubbed. Not used: Drizzle, AWS, analytics, third-party scripts. Full table: AI spec §3, `architecture/overview.md`.
 
 ## How it is protected (two layers)
 1. **Server:** every action checks session, `aal2`, branch assignment, `can()`, Zod input.

@@ -14,7 +14,7 @@ Build order follows the milestones M1 to M12. A milestone may deliver part of a 
 | --- | --- | --- | --- | --- | --- |
 | 1 | M1 tooling | [F1 Project setup and tooling](features/phase-1/F01-project-setup.md) | – | in progress (repo, hooks, Claude Code set up; M1 tooling not yet) | C5, C8 |
 | 2 | M2 schema and RLS | [F2 Data and security core](features/phase-1/F02-data-security-core.md) | F1 | not started | C3, C5, G13, G18 |
-| 3 | M3 auth | [F3 Auth and access](features/phase-1/F03-auth-access.md) | F2 | not started | OQ-06, OQ-11, C9, G14, G15, G19 |
+| 3 | M3 auth | [F3 Auth and access](features/phase-1/F03-auth-access.md) | F2 | not started | OQ-11, C9, G15 |
 | 4 | M3 + M4 + M6 | [F4 Settings](features/phase-1/F04-settings.md) (branches in M3, document types in M4, courses in M6) | F3 | not started | G8 |
 | 5 | M4 profile and uploads | [F5 Worker profile and documents](features/phase-1/F05-worker-profile.md) | F3, F4, F9 (scan stubbed until M8, see C1) | not started | C1, OQ-05, G1, G2, G12, G13, G17 |
 | 6 | M5 stages and date rules | [F6 Recruitment pipeline](features/phase-1/F06-recruitment-pipeline.md) | F5 | not started | OQ-04, C4, G3, G5, G6, G7 |
