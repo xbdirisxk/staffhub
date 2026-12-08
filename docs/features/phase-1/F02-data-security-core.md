@@ -2,7 +2,7 @@
 
 | Phase | Status | Milestone(s) | Spec sections | Depends on | Used by |
 | --- | --- | --- | --- | --- | --- |
-| 1 | not started | M2 | §7, §8, §9, §16 (readable) | F1 | every data feature |
+| 1 | in progress (auth tables, helpers, `withUser()` written; migration not applied yet) | M2 | §7, §8, §9, §16 (readable) | F1 | every data feature |
 
 ## Purpose
 The schema and the database-side protection every feature relies on: branch separation in the database, an audit trail CQC can trust, and soft delete. A mistake here can expose one branch's health or DBS data to another.
@@ -70,7 +70,15 @@ Two independent layers; privileged credentials only in the worker; audit immutab
 | Unit | `withUser()` sets claims, branch, ip, role locally |
 
 ## Code map
-To fill in: migrations, `src/lib/db/with-user.ts`, `src/lib/db/privileged.ts`, `tests/rls/`.
+| Path | What it is |
+| --- | --- |
+| `prisma/migrations/20261208160000_auth_core/migration.sql` | `staff_user`, `branch`, `user_branch_role`, `audit_log`; the `app` helper functions; RLS policies and grants; status and role guards; the generic `app.audit_row()` trigger; `app.list_users()`, `app.complete_my_setup()`, `app.record_audit_event()`; the `staffhub_app` login |
+| `prisma/schema.prisma`, `prisma.config.ts` | Prisma mirrors the tables only. The command line uses `DIRECT_URL` |
+| `src/lib/db/client.ts` | The app's Prisma client, as the `staffhub_app` login (`DATABASE_URL`). Only `with-user.ts` may import it (ESLint) |
+| `src/lib/db/with-user.ts` | `withUser(context, run)`: sets the claims, branch and IP for one transaction, switches to `authenticated`, then runs the queries |
+| `prisma/tests/auth_core.test.sql` | Database access tests, `npm run test:db` |
+
+Not built yet: `src/lib/db/privileged.ts` (the worker's client, with the worker in M8), and every worker-data table.
 
 ## Impact if changed
 Everything. Any change to helpers, the audit trigger, `withUser()` or grants needs `architect` + `db-rls-reviewer` and a full test run.
@@ -81,3 +89,4 @@ Everything. Any change to helpers, the audit trigger, `withUser()` or grants nee
 ## Change log
 | Date | Change | PR |
 | --- | --- | --- |
+| 2026-12-08 | Auth core migration, Prisma, `withUser()`, lint rules, database tests (auth plan step 4) | `feat/auth-schema` |

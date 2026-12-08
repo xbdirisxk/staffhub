@@ -13,3 +13,6 @@ docs/
 CLAUDE.md
 README.md
 supabase/
+
+# Hand-written SQL keeps its own layout.
+prisma/migrations/

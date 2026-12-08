@@ -2,6 +2,14 @@
 
 Newest first. One entry per session.
 
+## 2026-12-08 — Security follow-ups and auth step 4 (database)
+- **Done (on `feat/auth-schema`, stacked on `chore/auth-foundations`):** security follow-ups Zak agreed: 12 hour session time-box (OQ-11 answered), blank templates for the unused Supabase email kinds, Data API offers no schema, basic security headers. Open questions updated: OQ-11, C5 (Prisma), G18 (yes, as CareHub); G21 and G22 added. Step 4 written: `auth_core` migration, Prisma 7 schema and config, `src/lib/db/client.ts` and `with-user.ts` with tests, lint rules for both, `prisma/tests/auth_core.test.sql`, variable names.
+- **Not done:** the migration is not applied and the database tests have not run: there is no local database (Docker is not running) and applying to Supabase waits for Zak. `npx supabase config diff` hangs in Claude Code's shell; Zak runs it and `config push` in his own terminal.
+- **Next:** Zak reads the migration; sets `DIRECT_URL`; `npm run db:deploy`; sets the `staffhub_app` password and `DATABASE_URL`; `npm run test:db`. Then step 5 (sign-in screens), step 6 (user management), step 7.
+- **Open questions / blockers:** G21 (one kind of role per person), G22 (audit log owner), G15, G20. An npm override pins `effect` to a patched release for Prisma's command line.
+- **Database review (db-rls-reviewer, 2026-12-08):** no cross-branch read hole. Fixed: Prisma inserts now leave defaulted columns to the database (the column grants would have refused them); a Branch Manager's invite can be read back; `record_audit_event` only accepts events about a user the person manages; the last active Admin cannot be deactivated; function rights granted by name; `service_role`, sequences and default privileges closed; a user change by an Admin is filed under no branch; lint also blocks `pg`, the connection strings and unsafe raw SQL. Open: G23 (soft delete under RLS). Not yet checked against a real database.
+- **Reviews run:** db-rls-reviewer (step 4).
+
 ## 2026-12-08 — Auth port steps 1 to 3
 - **Done:** step 1 (`chore/auth-foundations`): packages, shadcn/ui with the blue tokens, Prettier, Vitest, `typecheck`/`test`/`format` scripts, TanStack Query provider, `src/lib/actions/`, `src/components/form/`, four UI parts, placeholder home page, Commands in CLAUDE.md. Steps 2 and 3 (`feat/auth-rules-supabase`): `src/features/auth/` pure rules and schemas with tests (idle 720 minutes, storage key `staffhub-last-active`), `src/proxy.ts`, `src/lib/supabase/` (server, proxy, `admin.ts` as named functions with an ESLint rule), auth settings in `supabase/config.toml`, email templates, `.env.example`, `maintainer-guide/environment-variables.md`.
 - **Changed from CareHub, on purpose:** `createAction` logs only an error's name; `admin.ts` exports functions, not the client (ADR-025), and reports error codes, not messages; test names are made up; the Supabase clients have no Data API types.

@@ -6,7 +6,7 @@
 | Domain rules | Vitest | `src/features/**/*.test.ts`, beside each rule | Every stage dependency, date rule (pass, fail, override), gate requirement and compliance status case — aim for 100% |
 | Shared helpers | Vitest | `src/lib/**/*.test.ts`, `src/components/**/*.test.ts`, beside each file | Action helpers and any shared rule |
 | Permissions | Vitest | `src/lib/permissions.test.ts` | Every action key × every role |
-| Database and RLS | Vitest against local Supabase | `tests/rls/` | Per table: cross-branch read/write denied, spoofed branch denied, soft-deleted rows hidden, forbidden operations fail; audit log immutable; sensitive tables per role |
+| Database and RLS | SQL test files run by `npm run test:db` (as CareHub does), each inside a transaction that is rolled back | `prisma/tests/` | Per table: cross-branch read/write denied, spoofed branch denied, soft-deleted rows hidden, forbidden operations fail; audit log immutable; sensitive tables per role |
 | End-to-end | Playwright | `tests/e2e/` | Each milestone's "done when" test; applicant pages at a phone viewport |
 | Status agreement | Vitest against local Supabase | `tests/rls/` or beside the SQL | TypeScript and SQL compliance status give the same answer on the same fixtures |
 

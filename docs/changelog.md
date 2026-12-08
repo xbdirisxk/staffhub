@@ -4,6 +4,7 @@ Changes to the spec, decisions, open questions and docs structure. Newest first.
 
 | Date | Change | Where |
 | --- | --- | --- |
+| 2026-12-08 | Answered: OQ-11 (absolute session 12 hours), C5 (Prisma migrate with hand-written SQL in its migration files), G18 (RLS also checks `aal2`, as CareHub). Data API offers no schema; unused Supabase email kinds carry no link; basic security headers | `open-questions.md`, `supabase/config.toml`, `next.config.ts` |
 | 2026-12-05 | Hosting: Vercel during development and production tests at `staffhub.primewaycare.com` and `staffhub-one.vercel.app`, then DigitalOcean (ADR-029). C11 added | `CLAUDE.md`, `specs/`, `architecture/environments.md`, `security/go-live-checklist.md`, `open-questions.md` |
 | 2026-12-05 | Zak's answers from the auth planning thread: code in one folder per feature (ADR-023); TanStack Query allowed (ADR-024); secret key in the web app for Auth admin calls (ADR-025); idle 12 hours (ADR-026); Branch Managers manage HR only, may reset their 2FA, three account states (ADR-027); Resend (ADR-028). OQ-06, G14, G19 answered; G15 partly. Specs amended to match | `CLAUDE.md`, `specs/`, `decisions/`, `open-questions.md`, `domain/`, `architecture/`, F3 |
 | 2026-12-05 | Full docs set written: overview, roadmap, status, open questions, glossary, domain rules, architecture, ADR-002 to ADR-022, feature docs for all 28 features | `docs/` |
