@@ -4,8 +4,9 @@ Newest first. One entry per session.
 
 ## 2026-12-08 — Automatic PR review
 - **Done:** added a GitHub Actions workflow that reviews every pull request with Claude, using Zak's subscription token (`CLAUDE_CODE_OAUTH_TOKEN`). It focuses on database architecture, then security and privacy, then a light code pass. Rules in `.github/claude-review/review-guide.md`; how it works in `maintainer-guide/pr-review-bot.md`.
-- **Next:** Zak to agree the review checklist; merge; watch the first real review.
-- **Open questions / blockers:** whether the review should block merging (a required check); whether docs-only PRs should be skipped to save usage.
+- **Zak's choices:** CHANGES NEEDED or BLOCKED blocks the merge, with a label (`claude-review-override`) to switch it off per PR; PRs that only touch docs or files outside the main code are skipped; performance is checked as suggestions that never block unless severe.
+- **Next:** merge; add the "Claude review gate" required check in a ruleset on `main`; watch the first real review.
+- **Open questions / blockers:** none.
 - **Reviews run:** none (CI config only).
 
 ## 2026-12-05 — Auth plan and Zak's answers

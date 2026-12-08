@@ -54,6 +54,16 @@ Apply every item in the `security-reviewer` checklist and `docs/security/pr-chec
 - **Dependencies:** a new package is justified, maintained, inside the fixed stack, and not on the "do not add" list in `CLAUDE.md`.
 - **CI and workflows:** changes under `.github/` do not widen permissions, expose secrets, or run untrusted PR code with secrets.
 
+## Performance (suggestions, never block unless severe)
+
+Look for performance problems and suggest fixes. These are advice: mark them **Low** or **Medium** and they never change the verdict. Mark one **High** (which blocks the merge) only when it is a serious drain that will hurt real use, for example:
+- a query or loop that grows with the number of staff or documents in a way that will time out (a query per row, loading a whole table into memory, an unbounded list with no limit);
+- a missing index on a column that every request filters or joins on, on a table that will be large;
+- a policy helper that runs once per row instead of once per query;
+- downloading or processing whole files in the web request instead of the worker.
+
+Smaller things to suggest: selecting more columns than needed, repeated identical reads in one request, missing pagination, client components that could be server components, large dependencies added to the browser bundle, waterfalls of awaits that could run together, missing `<Suspense>` around slow reads, images without sizes.
+
 ## Priority 3: code quality (light pass)
 
 Only raise these when they matter. Do not comment on style that ESLint or Prettier would catch.
@@ -65,7 +75,15 @@ Only raise these when they matter. Do not comment on style that ESLint or Pretti
 - Feature doc, `docs/status.md` and `docs/progress.md` updated when the PR changes a feature (mention once, briefly, if missing).
 - British English and sentence case in UI text.
 
+## Verdict
+
+- **BLOCKED:** any Critical finding.
+- **CHANGES NEEDED:** any High finding, or a Medium finding in Database or Security and privacy.
+- **PASS:** anything else. Code findings and performance suggestions do not block, unless a performance problem is High (see above).
+
+The verdict blocks the merge through the "Claude review gate" check. Zak can let a PR merge anyway by adding the `claude-review-override` label.
+
 ## Not in scope
 
-- Reviewing a pull request that only changes docs in depth: check that it does not contradict an ADR or leak personal data, then stop.
+- PRs that change only docs or other files outside the main code are not reviewed at all. The list of what counts as main code is `.github/claude-review/code-paths.txt`.
 - Writing or pushing code. The bot only comments.
