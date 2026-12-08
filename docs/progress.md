@@ -2,6 +2,12 @@
 
 Newest first. One entry per session.
 
+## 2026-12-08 — Automatic PR review
+- **Done:** added a GitHub Actions workflow that reviews every pull request with Claude, using Zak's subscription token (`CLAUDE_CODE_OAUTH_TOKEN`). It focuses on database architecture, then security and privacy, then a light code pass. Rules in `.github/claude-review/review-guide.md`; how it works in `maintainer-guide/pr-review-bot.md`.
+- **Next:** Zak to agree the review checklist; merge; watch the first real review.
+- **Open questions / blockers:** whether the review should block merging (a required check); whether docs-only PRs should be skipped to save usage.
+- **Reviews run:** none (CI config only).
+
 ## 2026-12-05 — Auth plan and Zak's answers
 - **Done:** planned copying CareHub's auth into StaffHub (file map, role changes, steps, Supabase checklist). Recorded Zak's answers: one folder per feature (ADR-023), TanStack Query (ADR-024), secret key for Auth admin calls in the web app (ADR-025), idle 12 hours (ADR-026), user management rules and three account states (ADR-027), Resend (ADR-028). Updated CLAUDE.md, both specs and the docs that repeat these rules.
 - **Next:** foundations for auth (M1 parts), then the port in the plan's order.
