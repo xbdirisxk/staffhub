@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en-GB">
+  <body
+    style="
+      margin: 0;
+      padding: 24px;
+      background: #f6f8fb;
+      font-family: Arial, Helvetica, sans-serif;
+      color: #14191e;
+    "
+  >
+    <div
+      style="
+        max-width: 480px;
+        margin: 0 auto;
+        padding: 32px;
+        background: #ffffff;
+        border: 1px solid #ccd6e3;
+        border-radius: 12px;
+      "
+    >
+      <p style="margin: 0 0 24px; font-size: 16px; font-weight: bold">
+        Primeway StaffHub
+      </p>
+
+      <h1 style="margin: 0 0 12px; font-size: 22px">Reset your password</h1>
+
+      <p style="margin: 0 0 24px; font-size: 15px; line-height: 1.5">
+        We received a request to reset the password for your Primeway StaffHub
+        account.
+      </p>
+
+      <!-- The link opens our own page. It is only used when the person presses
+           "Continue" there, so an email scanner cannot use it up. -->
+      <p style="margin: 0 0 24px">
+        <a
+          href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery"
+          style="
+            display: inline-block;
+            padding: 12px 20px;
+            background: #2462c8;
+            color: #ffffff;
+            font-size: 15px;
+            font-weight: bold;
+            text-decoration: none;
+            border-radius: 8px;
+          "
+          >Choose a new password</a
+        >
+      </p>
+
+      <p
+        style="
+          margin: 0 0 12px;
+          font-size: 14px;
+          line-height: 1.5;
+          color: #5d6878;
+        "
+      >
+        This link works once and stops working after 30 minutes. Your two-step
+        verification stays the same.
+      </p>
+
+      <p style="margin: 0; font-size: 14px; line-height: 1.5; color: #5d6878">
+        If you did not ask for this, you can ignore this email. Your password
+        stays the same.
+      </p>
+    </div>
+  </body>
+</html>

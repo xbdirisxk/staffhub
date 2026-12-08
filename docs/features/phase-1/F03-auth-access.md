@@ -2,7 +2,7 @@
 
 | Phase | Status | Milestone(s) | Spec sections | Depends on | Used by |
 | --- | --- | --- | --- | --- | --- |
-| 1 | not started | M3 | §4, §5, §13 | F2 | every screen |
+| 1 | in progress (rules and Supabase connection built; database, screens and user management not yet) | M3 | §4, §5, §13 | F2 | every screen |
 
 ## Purpose
 Only invited, two-step-verified Primeway staff reach any data, each only in the branch they are working in, with the right role.
@@ -80,7 +80,22 @@ OQ-11 session length · C9 drafts on sign-out · G15 who assigns extra branches 
 | E2E | scenarios 1–4 |
 
 ## Code map
-To fill in.
+Built so far (plan steps 2 and 3). Nothing here reads or writes an app table.
+
+| Path | What it is |
+| --- | --- |
+| `src/features/auth/constants.ts` | Password length 12, idle sign-out 720 minutes (ADR-026), reset link 30 minutes, invitation 24 hours |
+| `src/features/auth/access-rules.ts` | `decideAccess(pathname, level)`: which addresses a signed-out, password-only or fully signed-in person may open. Everything not listed as public is refused |
+| `src/features/auth/session-user.ts` | Reads the signed session token: `aal2` means the two-step code was accepted |
+| `src/features/auth/idle-clock.ts`, `link-age.ts`, `qr-code.ts`, `error-messages.ts`, `schema.ts` | Pure rules and the Zod schemas for the sign-in forms, each with tests beside it |
+| `src/features/auth/data.ts` | `getSignedInUser()` and `getFullySignedInUser()`: every page, route handler and action calls the second one |
+| `src/proxy.ts`, `src/lib/supabase/proxy.ts` | Runs on every request: refreshes the session cookies, then applies the access rules. Only the first check |
+| `src/lib/supabase/server.ts` | Supabase client for the server, used for `supabase.auth.*` only |
+| `src/lib/supabase/admin.ts` | The only file that reads `SUPABASE_SECRET_KEY` (ADR-025). Exports named Auth admin functions, never the client. ESLint lets only `src/features/users/actions/` import it |
+| `src/app/(auth)/sign-in/page.tsx` | Placeholder until the sign-in screen is built |
+| `supabase/config.toml` `[auth]` | Auth settings, sent with `npx supabase config push` after Zak sees the diff |
+| `supabase/templates/` | Invitation and password reset emails |
+| `.env.example` | Variable names only |
 
 ## Impact if changed
 `can()` and the action wrapper are shared foundations: every feature. Changing the branch cookie affects `withUser()`.
@@ -91,4 +106,5 @@ Support runbook: reset 2FA, re-send invite, deactivate a user.
 ## Change log
 | Date | Change | PR |
 | --- | --- | --- |
+| 2026-12-08 | Pure auth rules, proxy, Supabase Auth clients, `admin.ts` with its lint rule, auth settings and email templates (plan steps 2 and 3) | `feat/auth-rules-supabase` |
 | 2026-12-05 | Idle 12 hours; user management rules, 2FA resets, three account states; Resend for auth emails (ADR-026, ADR-027, ADR-028) | docs PR |

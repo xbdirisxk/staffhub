@@ -1,26 +1,211 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* The app has one light theme. This line keeps `dark:` classes in shadcn
+   components switched off unless a `.dark` class is added, which we never do. */
+@custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --color-background: var(--background);
+  --font-heading: var(--font-sans);
+  --font-sans: var(--font-sans);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  /* StaffHub colours that shadcn has no name for. */
+  --color-primary-hover: var(--primary-hover);
+  --color-ink-soft: var(--ink-soft);
+  --color-line-soft: var(--line-soft);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-line: var(--brand-line);
+  --color-sky: var(--sky);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-success-line: var(--success-line);
+  --color-success-ink: var(--success-ink);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-destructive-line: var(--destructive-line);
+  --color-destructive-ink: var(--destructive-ink);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-surface-3: var(--surface-3);
+  --color-note: var(--note);
+  --color-note-soft: var(--note-soft);
+  --color-teal: var(--teal);
+  --color-teal-soft: var(--teal-soft);
+  --color-blue: var(--blue);
+  --color-blue-soft: var(--blue-soft);
+  --color-slate: var(--slate);
+  --color-slate-soft: var(--slate-soft);
+  --shadow-card: 0 0.85rem 2.75rem rgb(20 25 30 / 0.06);
+  --shadow-nav: 0 1px 2px rgb(20 25 30 / 0.06), 0 0 0 1px var(--line-soft);
+  --shadow-pop: 0 1.25rem 3.5rem rgb(20 25 30 / 0.16);
+
+  /* Small print: table headings, hints and the second line of a row. */
+  --text-small: 0.82rem;
+  --text-small--line-height: 1.5;
+
+  /* A page's content slides up a little as it appears. */
+  --animate-page-in: page-in 0.22s ease-out;
+
+  @keyframes page-in {
+    from {
+      opacity: 0;
+      transform: translateY(0.4rem);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  /* A soft light that moves across a placeholder while a page loads. */
+  --animate-shimmer: shimmer 1.5s ease-in-out infinite;
+
+  @keyframes shimmer {
+    from {
+      background-position: 100% 0;
+    }
+    to {
+      background-position: -100% 0;
+    }
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Primeway StaffHub colours, taken from the approved prototype
+   (docs/specs/design/prototype/index.html, ADR-021):
+   white surfaces, hairline blue-grey borders, near-black text, blue actions. */
+:root {
+  color-scheme: light;
+
+  --background: #ffffff;
+  --foreground: #14191e;
+  --card: #ffffff;
+  --card-foreground: #14191e;
+  --popover: #ffffff;
+  --popover-foreground: #14191e;
+  --primary: #2462c8;
+  --primary-hover: #1c4fa4;
+  --primary-foreground: #ffffff;
+  --secondary: #eef2f8;
+  --secondary-foreground: #14191e;
+  --muted: #f6f8fb;
+  --muted-foreground: #5d6878;
+  --accent: #eef2f8;
+  --accent-foreground: #14191e;
+  --destructive: #b1222a;
+  --border: #ccd6e3;
+  --input: #ccd6e3;
+  --ring: #2462c8;
+
+  --ink-soft: #3a4454;
+  --line-soft: #dfe5ee;
+  --brand-soft: #e7effc;
+  --brand-line: #bcd1f2;
+  --sky: #a8c5f0;
+  --success: #1b7f3b;
+  --success-soft: #e3f3e6;
+  --success-line: #aee3c7;
+  --success-ink: #0a4a34;
+  --warning: #9a4a06;
+  --warning-soft: #ffefd9;
+  --destructive-soft: #fce7e7;
+  --destructive-line: #f1b9b9;
+  --destructive-ink: #5c1116;
+  --info: #1f6fb2;
+  --info-soft: #e7f0fa;
+  --surface-3: #e2e8f1;
+  --note: #5a2bc2;
+  --note-soft: #efe8ff;
+  --teal: #0a6a8c;
+  --teal-soft: #ddeff7;
+  --blue: #0b5e9c;
+  --blue-soft: #e3f1fb;
+  --slate: #3d4256;
+  --slate-soft: #e8ebf0;
+
+  --chart-1: #2462c8;
+  --chart-2: #a8c5f0;
+  --chart-3: #1f6fb2;
+  --chart-4: #9a4a06;
+  --chart-5: #5d6878;
+
+  --radius: 0.8125rem;
+
+  --sidebar: #f6f8fb;
+  --sidebar-foreground: #3a4454;
+  --sidebar-primary: #2462c8;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e2e8f1;
+  --sidebar-accent-foreground: #14191e;
+  --sidebar-border: #dfe5ee;
+  --sidebar-ring: #2462c8;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  /* The whole interface is drawn at 90% scale. Tailwind sizes are in rem, so
+     they all follow this one line. Never size things in px, or they will not. */
+  html {
+    font-size: 90%;
+    @apply font-sans;
+  }
+
+  body {
+    @apply bg-background text-sm text-foreground antialiased;
+  }
+
+  a:focus-visible {
+    @apply rounded-sm outline-2 outline-offset-2 outline-ring;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
 }
