@@ -10,6 +10,7 @@ A working, checked, monitored empty app so every later feature starts from the s
 ## Includes
 - Done already (PR #1): Next.js app, husky hooks blocking commits on `main`, Claude Code settings with deny rules, three review agents, security guidance, PR template, docs skeleton.
 - M1: TypeScript strict; ESLint with `no-restricted-imports` blocking `src/lib/db/privileged` outside `worker/` and scripts; Prettier; Vitest; Playwright; shadcn/ui with tokens from the prototype CSS (blue accent `#2462C8`); Sentry EU with PII scrubbing and no DSN committed; GitHub Actions running lint, typecheck and tests on every PR; Dependabot and `npm audit` in CI; npm scripts; `.env.example` with names only.
+- **Split of M1 (2026-12-08, Zak):** the parts auth needs were built first on `chore/auth-foundations`: packages, shadcn/ui with the blue tokens, Prettier, Vitest, the `typecheck`, `test` and `format` scripts, the TanStack Query provider, `src/lib/actions/`, `src/components/form/` and a placeholder home page. Still to do, on their own branch before the database step: Playwright, Sentry, GitHub Actions CI, Dependabot and `npm audit` in CI, and the ESLint rule for the privileged client.
 - Fill in the Commands section of `CLAUDE.md` and "How to run" in `../../testing/README.md`.
 
 ## Excludes
@@ -49,8 +50,8 @@ Secrets never committed (`.env*` ignored, Claude Code denied from reading them).
 ## Done when
 - [ ] CI is green on an empty app.
 - [ ] The ESLint rule blocking the privileged Prisma import exists and is tested.
-- [ ] Commands in `CLAUDE.md` are filled in and correct.
-- [ ] Design tokens match the prototype's blue accent.
+- [x] Commands in `CLAUDE.md` are filled in and correct (`test:e2e` waits for Playwright).
+- [x] Design tokens match the prototype's blue accent.
 
 ## Tests
 | Type | What it proves |
@@ -60,7 +61,19 @@ Secrets never committed (`.env*` ignored, Claude Code denied from reading them).
 | Playwright smoke | App loads |
 
 ## Code map
-To fill in during M1.
+| Path | What it is |
+| --- | --- |
+| `package.json` | Scripts: `dev`, `build`, `lint`, `typecheck`, `test`, `test:watch`, `format`, `format:check` |
+| `vitest.config.mts`, `src/test/empty.ts` | Unit tests in Node for `src/**/*.test.ts`. `server-only` is swapped for an empty file so server code can be tested |
+| `.prettierrc.json`, `.prettierignore` | Prettier defaults. Docs written before Prettier are left alone |
+| `components.json`, `src/lib/utils.ts` | shadcn/ui, style `base-nova` (built on Base UI, as in CareHub); `cn()` joins class names |
+| `src/app/globals.css` | Design tokens from `docs/specs/design/prototype/index.html` (ADR-021). One light theme. The root font size is 90%, so sizes are in rem, never px |
+| `src/app/layout.tsx` | Inter through `next/font` (served by the app, no call to Google), `lang="en-GB"`, `noindex` on every page |
+| `src/app/providers.tsx` | TanStack Query provider (ADR-024) |
+| `src/app/page.tsx` | Placeholder home page. Moves to `src/app/(app)/` when the signed-in home is built |
+| `src/components/ui/` | `button`, `input`, `label`, `input-otp` |
+| `src/components/form/` | `text-field`, `password-field`, `code-field`, `select-field`, `form-alert`, `submit-button`, `apply-action-errors` |
+| `src/lib/actions/` | `createAction` (Zod check and the `{ ok, data }` / `{ ok, error, fieldErrors }` result), `ActionError`, `callAction`, types. **Not** the full action wrapper: the session, two-step, branch and `can()` checks are added in M3 |
 
 ## Impact if changed
 Changing lint rules or tokens affects every feature. Removing the privileged-import rule removes a security control: needs an ADR.
@@ -72,3 +85,4 @@ Variable names go in `../../maintainer-guide/environment-variables.md`.
 | Date | Change | PR |
 | --- | --- | --- |
 | 2026-11-21 | Repo setup, hooks, agents, docs skeleton | #1 |
+| 2026-12-08 | Foundations auth needs: packages, tokens, Prettier, Vitest, provider, action helpers, form fields, placeholder home | `chore/auth-foundations` |

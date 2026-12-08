@@ -44,6 +44,8 @@ Every one, in this order: verify session on the server → require `aal2` → re
 Unit tests for every rule; RLS tests for every table change; Playwright for each milestone's "done when". Synthetic data only. A bug fix starts with a failing test.
 
 ## Patterns to add (fill in as built)
-- [ ] M1: lint rule for the privileged client, test layout, design tokens.
+- [x] M1 (part): test layout (`*.test.ts` beside the file, `vitest.config.mts`), design tokens (`src/app/globals.css`, sizes in rem because the root font size is 90%), shadcn/ui style `base-nova`, Prettier with defaults.
+- [x] Server actions are built with `createAction` (`src/lib/actions/`) and return `{ ok: true, data }` or `{ ok: false, error, fieldErrors }`. Throw `ActionError` for a problem the person can fix. Anything else is logged by name only, never with its message, because messages can hold personal data.
+- [ ] M1 (rest): lint rule for the privileged client.
 - [ ] M2: migration file pattern, RLS test helper, seed.
 - [ ] M3: the action wrapper (session → aal2 → branch → can → Zod → withUser), with one worked example.

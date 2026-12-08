@@ -4,6 +4,7 @@
 | Layer | Tool | Location | Must cover |
 | --- | --- | --- | --- |
 | Domain rules | Vitest | `src/features/**/*.test.ts`, beside each rule | Every stage dependency, date rule (pass, fail, override), gate requirement and compliance status case — aim for 100% |
+| Shared helpers | Vitest | `src/lib/**/*.test.ts`, `src/components/**/*.test.ts`, beside each file | Action helpers and any shared rule |
 | Permissions | Vitest | `src/lib/permissions.test.ts` | Every action key × every role |
 | Database and RLS | Vitest against local Supabase | `tests/rls/` | Per table: cross-branch read/write denied, spoofed branch denied, soft-deleted rows hidden, forbidden operations fail; audit log immutable; sensitive tables per role |
 | End-to-end | Playwright | `tests/e2e/` | Each milestone's "done when" test; applicant pages at a phone viewport |
@@ -27,4 +28,7 @@ Every Phase 1 milestone's "done when" (AI spec §15) is an automated test where 
 While fixing, re-run only the failing tests. Run the full suite before each stage is shown to Zak and before every PR.
 
 ## How to run
-To be filled in during milestone M1 (commands, local Supabase start and reset, seeding).
+- `npm test` runs every unit test once. `npm run test:watch` re-runs them as files change.
+- `npx vitest run src/features/auth` runs the tests in one folder.
+- Unit tests run in Node with no browser and no database (`vitest.config.mts`). They pick up `src/**/*.test.ts` only; the RLS tests in `tests/rls/` get their own config when the database is built.
+- Still to add: Playwright (`npm run test:e2e`), local Supabase start and reset, seeding.

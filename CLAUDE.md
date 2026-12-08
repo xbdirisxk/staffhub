@@ -80,12 +80,14 @@ docs/               see docs/README.md
 ```
 
 ## Commands
-To be filled in during milestone M1. Keep this list accurate.
-- `npm run dev` —
-- `npm run lint` —
-- `npm run typecheck` —
-- `npm test` —
-- `npm run test:e2e` —
+Keep this list accurate. Node 22 or newer (`.nvmrc` says 26).
+- `npm run dev` — starts the app on `http://localhost:3000`.
+- `npm run lint` — ESLint.
+- `npm run typecheck` — generates Next.js route types, then runs `tsc --noEmit`.
+- `npm test` — Vitest unit tests (`src/**/*.test.ts`), run once. `npm run test:watch` re-runs on save.
+- `npm run format` — Prettier rewrites the code. `npm run format:check` only reports.
+- `npm run build` — production build. Run it before a pull request: some mistakes (a wrong CSS import) only show here.
+- `npm run test:e2e` — not set up yet (Playwright, rest of M1).
 
 ## Docs rules
 - Every feature has `docs/features/phase-N/FNN-<name>.md` (copy `_TEMPLATE.md`). Update it in the same change as the code, including its status, **Code map** and **Impact if changed**.

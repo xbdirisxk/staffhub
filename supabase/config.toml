@@ -161,13 +161,23 @@ max_indexes = 5
 enabled = true
 # The base URL of your website. Used as an allow-list for redirects and for constructing URLs used
 # in emails.
-site_url = "http://127.0.0.1:3000"
+# StaffHub: the live app. The links in the invitation and reset emails open this address
+# (supabase/templates/). An invitation sent from a developer's machine opens it too.
+site_url = "https://staffhub.primewaycare.com"
 # The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
 # external_url = ""
 # A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-additional_redirect_urls = ["https://127.0.0.1:3000"]
+# StaffHub: the live address, the Vercel address (remove it after the move to DigitalOcean,
+# ADR-029) and a developer's machine.
+additional_redirect_urls = [
+  "https://staffhub.primewaycare.com/**",
+  "https://staffhub-one.vercel.app/**",
+  "http://localhost:3000/**",
+]
 # How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
-jwt_expiry = 3600
+# StaffHub: 5 minutes. A signed-out or deactivated person keeps access for at most this long,
+# and it is the step that auth.sessions.inactivity_timeout below is measured in.
+jwt_expiry = 300
 # JWT issuer URL. If not set, defaults to auth.external_url.
 # jwt_issuer = ""
 # Path to JWT signing key. DO NOT commit your signing keys file to git.
@@ -178,13 +188,15 @@ enable_refresh_token_rotation = true
 # Requires enable_refresh_token_rotation = true.
 refresh_token_reuse_interval = 10
 # Allow/disallow new user signups to your project. Existing users can still sign in.
-enable_signup = true
+# StaffHub: accounts are by invitation only, so public sign-up is off.
+enable_signup = false
 # Allow/disallow anonymous sign-ins to your project.
 enable_anonymous_sign_ins = false
 # Allow/disallow testing manual linking of accounts
 enable_manual_linking = false
 # Passwords shorter than this value will be rejected as weak. Minimum 6, recommended 8 or more.
-minimum_password_length = 6
+# StaffHub: keep the same as MIN_PASSWORD_LENGTH in src/features/auth/constants.ts.
+minimum_password_length = 12
 # Passwords that do not meet the following requirements will be rejected as weak. Supported values
 # are: `letters_digits`, `lower_upper_letters_digits`, `lower_upper_letters_digits_symbols`
 password_requirements = ""
@@ -201,7 +213,8 @@ password_requirements = ""
 
 [auth.rate_limit]
 # Number of emails that can be sent per hour. Requires auth.email.smtp to be enabled.
-email_sent = 2
+# StaffHub: 30, now that Resend sends the emails. The built-in service allowed 2.
+email_sent = 30
 # Number of SMS messages that can be sent per hour. Requires auth.sms to be enabled.
 sms_sent = 30
 # Number of anonymous sign-ins that can be made per hour per IP address. Requires enable_anonymous_sign_ins = true.
@@ -229,33 +242,47 @@ enabled = true
 # addresses. If disabled, only the new email is required to confirm.
 double_confirm_changes = true
 # If enabled, users need to confirm their email address before signing in.
-enable_confirmations = false
+enable_confirmations = true
 # If enabled, users will need to reauthenticate or have logged in recently to change their password.
 secure_password_change = false
 # If enabled, users will need to provide their current password to change their password, unless
 # they signed in with a one-time password, magic link, or recovery link.
-# require_current_password = true
+# StaffHub: on. Without it, anyone at an unlocked, signed-in computer could set a new password.
+# Our invitation and reset links both count as a one-time password sign-in, so they still work.
+require_current_password = true
 # Controls the minimum amount of time that must pass before sending another signup confirmation or password reset email.
-max_frequency = "1s"
+max_frequency = "1m0s"
 # Number of characters used in the email OTP.
-otp_length = 6
+otp_length = 8
 # Number of seconds before the email OTP expires (defaults to 1 hour).
-otp_expiry = 3600
+# StaffHub: 24 hours, the most Supabase allows. This one timer covers every emailed link.
+# Invitations use all of it (INVITE_LINK_HOURS in src/features/auth/constants.ts).
+# Reset links are cut to 30 minutes by our own code (src/features/auth/link-age.ts).
+otp_expiry = 86400
 
 # Use a production-ready SMTP server
-# [auth.email.smtp]
-# enabled = true
-# host = "smtp.sendgrid.net"
-# port = 587
-# user = "apikey"
-# pass = "env(SENDGRID_API_KEY)"
-# admin_email = "admin@email.com"
-# sender_name = "Admin"
+# StaffHub: invitation and reset emails are sent by Resend (ADR-028), from the verified domain
+# primewaycare.com. Supabase's built-in email only reaches members of the Supabase project.
+# The password is a Resend API key. It is never written here: put RESEND_API_KEY in the
+# shell before `config push`.
+[auth.email.smtp]
+enabled = true
+host = "smtp.resend.com"
+port = 465
+user = "resend"
+pass = "env(RESEND_API_KEY)"
+admin_email = "no-reply@primewaycare.com"
+sender_name = "Primeway StaffHub"
 
-# Uncomment to customize email template
-# [auth.email.template.invite]
-# subject = "You have been invited"
-# content_path = "./supabase/templates/invite.html"
+# StaffHub: both emails link to our own /auth/confirm page, which only uses the link when the
+# person presses "Continue". Email scanners open links first and would use them up.
+[auth.email.template.invite]
+subject = "You have been invited to Primeway StaffHub"
+content_path = "./supabase/templates/invite.html"
+
+[auth.email.template.recovery]
+subject = "Reset your Primeway StaffHub password"
+content_path = "./supabase/templates/recovery.html"
 
 # Uncomment to customize notification email template
 # [auth.email.notification.password_changed]
@@ -268,7 +295,7 @@ otp_expiry = 3600
 # To block new signups only, set enable_signup = false under [auth] instead.
 enabled = false
 # If enabled, users need to confirm their phone number before signing in.
-enable_confirmations = false
+enable_confirmations = true
 # Template for sending OTP to users
 template = "Your code is {{ .Code }}"
 # Controls the minimum amount of time that must pass before sending another sms otp.
@@ -280,11 +307,18 @@ max_frequency = "5s"
 # 14152127777 = "123456"
 
 # Configure logged in session timeouts.
-# [auth.sessions]
+[auth.sessions]
 # Force log out after the specified duration.
 # timebox = "24h"
 # Force log out if the user has been inactive longer than the specified duration.
-# inactivity_timeout = "8h"
+# StaffHub: the server's backstop for idle sign-out (ADR-026). The browser signs out at exactly
+# 12 idle hours (IDLE_SIGN_OUT_MINUTES in src/features/auth/constants.ts). Supabase counts from
+# the last time the token was renewed, not from the last mouse move, and a renewal can be up to
+# about 6 minutes older than the person's last activity: jwt_expiry (5 minutes) less the 90
+# seconds before expiry in which a token may be renewed, plus the 2 minutes between keep-alive
+# calls (the idle sign-out screen part, built with the sign-in screens).
+# So this must be at least 12 hours + 6 minutes, or people who are still working get signed out.
+inactivity_timeout = "12h10m"
 
 # This hook runs before a new user is created and allows developers to reject the request based on the incoming user object.
 # [auth.hook.before_user_created]
@@ -307,12 +341,14 @@ auth_token = "env(SUPABASE_AUTH_SMS_TWILIO_AUTH_TOKEN)"
 # Multi-factor-authentication is available to Supabase Pro plan.
 [auth.mfa]
 # Control how many MFA factors can be enrolled at once per user.
-max_enrolled_factors = 10
+# StaffHub: one authenticator app each. Nobody can add a second one to an account, for example
+# from a computer that was left signed in.
+max_enrolled_factors = 1
 
 # Control MFA via App Authenticator (TOTP)
 [auth.mfa.totp]
-enroll_enabled = false
-verify_enabled = false
+enroll_enabled = true
+verify_enabled = true
 
 # Configure MFA via Phone Messaging
 [auth.mfa.phone]

@@ -1,0 +1,15 @@
+# Files in .gitignore are skipped automatically.
+
+package-lock.json
+
+# Rewritten by `next dev`; leave its formatting alone.
+AGENTS.md
+
+# Written before Prettier was added. Formatting them all at once would bury
+# real changes in the history.
+docs/
+.claude/
+.github/
+CLAUDE.md
+README.md
+supabase/
