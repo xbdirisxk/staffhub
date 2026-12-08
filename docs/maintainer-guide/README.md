@@ -7,6 +7,7 @@ How to set up, run, change and support StaffHub. Written for whoever maintains i
 | `project-setup.md` | First-time setup of the repo, tools, branch protection and Claude Code; the first session prompts | written |
 | `local-development.md` | Running the app, worker and local Supabase; seeding synthetic data | M1–M2 |
 | `environment-variables.md` | Every variable: name, purpose, which service holds it (never values). See `../architecture/environments.md` | M1 onward |
+| `pr-review-bot.md` | The automatic Claude review on every pull request: what it checks, how to change it, cost and limits | written |
 | `git-workflow.md` | Branches, pull requests, reviews, releases (rules in `CLAUDE.md`) | M1 |
 | `database-migrations.md` | Writing, testing and applying migrations safely (C5) | M2 |
 | `deployment.md` | DigitalOcean App Platform (web and worker), Supabase projects, domains | before beta |
