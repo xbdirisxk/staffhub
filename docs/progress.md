@@ -9,6 +9,12 @@ Newest first. One entry per session.
 - **Next:** Zak runs `npx supabase login` and `link`; then `npx supabase config diff`, shown to Zak, then `config push`. Rest of M1 (Playwright, CI, Sentry) on its own branch. Then step 4 (database): answer G18 first.
 - **Open questions / blockers:** the `/` page cannot be seen until sign-in works, because the access rules send signed-out visitors to `/sign-in` (placeholder there). The email sender address is the same as CareHub's (`no-reply@primewaycare.com`) with a different sender name: confirm. ADR-025's "sign out a user's sessions" has no Supabase admin call that takes a user id (G20, step 6). ADR-026 names the constant `IDLE_TIMEOUT_MINUTES`; the code keeps CareHub's `IDLE_SIGN_OUT_MINUTES`. `open-questions.md` still shows C5 as open though the plan says it was answered on 2026-12-06. The plan's step 2 line names `lib/domain/auth/`; the code follows ADR-023 (`src/features/auth/`).
 - **Reviews run:** architect (before step 1), security-reviewer (before the pull requests).
+## 2026-12-08 — Automatic PR review
+- **Done:** added a GitHub Actions workflow that reviews every pull request with Claude, using Zak's subscription token (`CLAUDE_CODE_OAUTH_TOKEN`). It focuses on database architecture, then security and privacy, then a light code pass. Rules in `.github/claude-review/review-guide.md`; how it works in `maintainer-guide/pr-review-bot.md`.
+- **Zak's choices:** CHANGES NEEDED or BLOCKED blocks the merge, with a label (`claude-review-override`) to switch it off per PR; PRs that only touch docs or files outside the main code are skipped; performance is checked as suggestions that never block unless severe.
+- **Next:** merge; add the "Claude review gate" required check in a ruleset on `main`; watch the first real review.
+- **Open questions / blockers:** none.
+- **Reviews run:** none (CI config only).
 
 ## 2026-12-05 — Auth plan and Zak's answers
 - **Done:** planned copying CareHub's auth into StaffHub (file map, role changes, steps, Supabase checklist). Recorded Zak's answers: one folder per feature (ADR-023), TanStack Query (ADR-024), secret key for Auth admin calls in the web app (ADR-025), idle 12 hours (ADR-026), user management rules and three account states (ADR-027), Resend (ADR-028). Updated CLAUDE.md, both specs and the docs that repeat these rules.

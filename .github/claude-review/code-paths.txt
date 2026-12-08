@@ -1,0 +1,27 @@
+# Paths that count as main code, business rules or the database.
+# A PR is reviewed only when it changes at least one file matching a line here.
+# Anything else (docs, Markdown, images, editor and agent settings) is skipped.
+# One bash glob per line; "*" also matches "/". Read from main, so a PR cannot
+# change which of its own files get reviewed.
+
+src/*
+worker/*
+scripts/*
+prisma/*
+supabase/*
+tests/*
+public/*.js
+middleware.ts
+proxy.ts
+instrumentation*.ts
+next.config.*
+package.json
+package-lock.json
+tsconfig.json
+eslint.config.*
+vercel.json
+.env.example
+.mcp.json
+.husky/*
+.github/workflows/*
+.github/claude-review/*
