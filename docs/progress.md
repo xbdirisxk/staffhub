@@ -2,6 +2,15 @@
 
 Newest first. One entry per session.
 
+## 2026-12-10 — Branch decisions and the first run against a database
+- **Done (on `feat/auth-schema`):** Zak's decisions built into the migration, which is still unapplied on the Supabase project and so was edited in place: a Branch Manager may manage several branches (`app.manages_branch`, `app.is_branch_manager` replace `app.my_managed_branch_id`); a switched-off branch gives its HR users and Branch Managers no access, and an Admin can switch it back on; G15 answered (only an Admin gives a person another branch); G21 answered (one kind of role per person). ADR-027, both specs, the domain rules, F03, F04, the glossary and the RLS matrix updated. G24 added (taking a person out of a branch).
+- **Tested for the first time:** local Supabase in Docker. The migration applies cleanly; `npm run test:db` passes; `withUser()` works end to end through the `staffhub_app` login with Prisma (add a branch, read it back, audit entry with the address, nothing for a half signed-in person or a stranger). The first run found a mistake in the tests, not the rules: a check that changed a row and read it back in one statement could not see its own change. Those checks are now two statements.
+- **Not done:** the migration is not applied to the Supabase project. Steps 5 to 7 not started.
+- **Next:** Zak adds `DIRECT_URL`, approves `npm run db:deploy`, sets the `staffhub_app` password, adds `DATABASE_URL`. Then step 5 (sign-in screens).
+- **Open questions / blockers:** G20, G22, G23, G24.
+- **Database review (db-rls-reviewer, 2026-12-10):** the core of the multi-branch change was sound. Fixed: a user change by a manager of two branches could be filed under a branch the user does not work in, where that branch's other manager could read it; the same through `record_audit_event`; a manager could give their own invitee a second branch (now one branch, the one they are working in); an inviter kept sight of an invitee for ever (now only until the person has a role); an Admin role row was filed under the Admin's current branch (now none); two role rows added at the same moment now take turns. Tests added for each.
+- **Reviews run:** db-rls-reviewer on the changed rules.
+
 ## 2026-12-08 — Security follow-ups and auth step 4 (database)
 - **Done (on `feat/auth-schema`, stacked on `chore/auth-foundations`):** security follow-ups Zak agreed: 12 hour session time-box (OQ-11 answered), blank templates for the unused Supabase email kinds, Data API offers no schema, basic security headers. Open questions updated: OQ-11, C5 (Prisma), G18 (yes, as CareHub); G21 and G22 added. Step 4 written: `auth_core` migration, Prisma 7 schema and config, `src/lib/db/client.ts` and `with-user.ts` with tests, lint rules for both, `prisma/tests/auth_core.test.sql`, variable names.
 - **Not done:** the migration is not applied and the database tests have not run: there is no local database (Docker is not running) and applying to Supabase waits for Zak. `npx supabase config diff` hangs in Claude Code's shell; Zak runs it and `config push` in his own terminal.

@@ -8,7 +8,7 @@
 Only invited, two-step-verified Primeway staff reach any data, each only in the branch they are working in, with the right role.
 
 ## Includes
-- Invite-only accounts (Admin invites anyone; Branch Manager invites HR into own branch, ADR-027); public sign-up disabled.
+- Invite-only accounts (Admin invites anyone; Branch Manager invites HR into a branch they manage, ADR-027); public sign-up disabled.
 - Built by copying CareHub's auth and changing only what StaffHub needs: plan in the project thread "Plan porting CareHub auth to StaffHub".
 - Set password (min 12, breached-password check if available), sign in, forced TOTP enrolment, `aal2` on every protected route.
 - Idle timeout 12 hours (ADR-026); absolute session 12 h (OQ-11). Signed-out screen.
@@ -25,9 +25,9 @@ Creating branches screen and settings (F4). Account page beyond what sign-in nee
 ## Who can do what
 | Action | Admin | Branch Manager | HR | key |
 | --- | --- | --- | --- | --- |
-| Invite / manage users | everyone except themselves | HR in own branch | ✗ | `user.manage` |
-| Switch branch | any | – (one) | assigned | `branch.access` |
-| Reset a user's 2FA | ✓ | HR in own branch | ✗ | `user.manage` (ADR-027) |
+| Invite / manage users | everyone except themselves | HR in the branches they manage | ✗ | `user.manage` |
+| Switch branch | any | assigned | assigned | `branch.access` |
+| Reset a user's 2FA | ✓ | HR in the branches they manage | ✗ | `user.manage` (ADR-027) |
 
 ## How it works
 `../../architecture/flows/sign-in-and-2fa.md`, `../../architecture/flows/branch-switching.md`.
@@ -46,18 +46,19 @@ Creating branches screen and settings (F4). Account page beyond what sign-in nee
 | 9 | User's branch assignment removed mid-session | Next request refused; pick a branch again | §5 |
 | 10 | Tampered branch cookie | Signature fails; refused | §5 |
 | 11 | Lost authenticator device | Admin resets anyone's; a Branch Manager resets HR in their own branch. The only Admin's own device: runbook | §13, ADR-027 |
-| 12 | HR needs a second branch | Who assigns it: G15. A Branch Manager may deactivate a multi-branch HR user, which turns the account off in every branch (ADR-027) | G15, ADR-027 |
+| 12 | HR or a Branch Manager needs another branch | Only an Admin assigns it (G15). A Branch Manager may deactivate a multi-branch HR user, which turns the account off in every branch (ADR-027) | G15, ADR-027 |
+| 15 | Branch switched off | Its HR users and Branch Managers get nothing from it; other branches are unaffected; an Admin switches it back on (`roles-and-permissions.md`) | Zak, 2026-12-10 |
 | 13 | Deactivated user with a live session | Sign-in blocked; the database gives them nothing from the next request (status `DEACTIVATED`) | ADR-027 |
 | 14 | Invitation and reset emails | Sent by Supabase Auth through Resend (SMTP) | ADR-028 |
 
 ## Data and RLS
-`staff_user` (status `INVITED`/`ACTIVE`/`DEACTIVATED`), `user_branch_role`, `branch`. Users see their own rows; Branch Managers the users of their branch; Admin all.
+`staff_user` (status `INVITED`/`ACTIVE`/`DEACTIVATED`), `user_branch_role`, `branch`. Users see their own rows; Branch Managers the users of the branches they manage; Admin all.
 
 ## Security and privacy
 Server-side session verification (`getUser`/`getClaims`), never the cookie payload alone. No user enumeration on sign-in or reset (assumption: confirm). Server action origin checks stay on. Rate limiting on sign-in is provided by Supabase Auth (check settings).
 
 ## Risks to confirm
-OQ-11 session length · C9 drafts on sign-out · G15 who assigns extra branches · G20 2FA reset safeguards · gap 6 above.
+OQ-11 session length · C9 drafts on sign-out · G24 taking a person out of a branch · G20 2FA reset safeguards · gap 6 above.
 
 ## Human review checkpoints
 - **Plan:** list of auth settings to change in Supabase; the action wrapper design; how the branch cookie is signed.

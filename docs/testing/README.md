@@ -31,4 +31,9 @@ While fixing, re-run only the failing tests. Run the full suite before each stag
 - `npm test` runs every unit test once. `npm run test:watch` re-runs them as files change.
 - `npx vitest run src/features/auth` runs the tests in one folder.
 - Unit tests run in Node with no browser and no database (`vitest.config.mts`). They pick up `src/**/*.test.ts` only; the RLS tests in `tests/rls/` get their own config when the database is built.
-- Still to add: Playwright (`npm run test:e2e`), local Supabase start and reset, seeding.
+- Database tests on your own machine (nothing touches the real project):
+  1. Start Docker, then `npx supabase start`. The first start downloads the images and takes several minutes. `npx supabase stop` ends it.
+  2. `DIRECT_URL='postgresql://postgres:postgres@127.0.0.1:54322/postgres' npm run db:deploy` applies the migrations to the local database. That address and password are the same public defaults on every machine, so they are not a secret.
+  3. The same prefix with `npm run test:db` runs the tests. A variable set in the terminal wins over `.env.local`, so check that the output says `127.0.0.1:54322`.
+  4. While a migration has not reached the real project it may still be edited; start again from an empty local database with `npx supabase db reset`, then step 2.
+- Still to add: Playwright (`npm run test:e2e`), seeding.

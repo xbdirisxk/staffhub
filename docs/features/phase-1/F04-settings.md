@@ -33,7 +33,7 @@ Settings pages with a sub-nav (prototype Admin flow: branches, training courses,
 | 2 | A course is marked inactive | Hidden for new records; existing records keep it (assumption — confirm) | gap |
 | 3 | Document type changes from "no expiry" to "expiry required" | Existing documents without expiry: not specified — ask | gap |
 | 4 | Which courses are mandatory for stage 12 | No flag exists | G8 |
-| 5 | Branch deactivated with users and workers | Not specified — ask | gap |
+| 5 | Branch switched off with users and workers | Its HR users and Branch Managers lose access to it (other branches unaffected); nothing is removed; an Admin switches it back on. The confirm message must say so. A branch with workers is never deleted | Zak, 2026-12-10; `roles-and-permissions.md` |
 | 6 | Reminder days set now but reminders are Phase 2 | Stored only; no effect until F14 | §2 |
 
 ## Data and RLS

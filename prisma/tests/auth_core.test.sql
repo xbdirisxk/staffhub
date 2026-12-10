@@ -96,14 +96,14 @@ $$;
 --   ...001 Admin            ...002 Manager of A     ...003 HR in A
 --   ...004 Manager of B     ...005 HR in B          ...006 HR in A and B
 --   ...007 HR in A, deactivated                     ...008 HR in A, invited
---   ...009, ...010, ...011  sign-ins with no staff_user row yet
+--   ...009 to ...012        sign-ins with no staff_user row yet
 -- ---------------------------------------------------------------------------
 
 insert into auth.users (id, email)
 select
   ('00000000-0000-4000-8000-0000000000' || lpad(n::text, 2, '0'))::uuid,
   'test.person.' || n || '@example.com'
-from generate_series(1, 11) n;
+from generate_series(1, 12) n;
 
 insert into public.branch (id, name, code) values
   ('00000000-0000-4000-8000-000000000101', 'Test Branch A', 'TESTA'),
@@ -132,8 +132,8 @@ insert into public.user_branch_role (user_id, branch_id, role) values
 -- The table shapes stop impossible roles, whoever asks.
 select test_helpers.check('an Admin row cannot have a branch',
   test_helpers.is_refused($$insert into public.user_branch_role (user_id, branch_id, role) values ('00000000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000101', 'ADMIN')$$));
-select test_helpers.check('a Branch Manager cannot hold a second branch',
-  test_helpers.is_refused($$insert into public.user_branch_role (user_id, branch_id, role) values ('00000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000102', 'BRANCH_MANAGER')$$));
+select test_helpers.check('a person cannot hold the same branch twice',
+  test_helpers.is_refused_with($$insert into public.user_branch_role (user_id, branch_id, role) values ('00000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000101', 'BRANCH_MANAGER')$$, '23505'));
 select test_helpers.check('an HR user cannot also be a Branch Manager',
   test_helpers.is_refused($$insert into public.user_branch_role (user_id, branch_id, role) values ('00000000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000102', 'BRANCH_MANAGER')$$));
 
@@ -272,14 +272,19 @@ select test_helpers.check('nobody can change an email address',
   test_helpers.is_refused($$update public.staff_user set email = 'changed@example.com' where id = '00000000-0000-4000-8000-000000000003'$$));
 select test_helpers.check('a manager cannot set an invited user to active',
   test_helpers.is_refused($$update public.staff_user set status = 'ACTIVE' where id = '00000000-0000-4000-8000-000000000008'$$));
+-- A check that changes a row and a check that reads it back are separate
+-- statements: one statement cannot see its own change.
+select test_helpers.check('the Manager of A can reactivate an HR user of A',
+  test_helpers.row_count($$update public.staff_user set status = 'ACTIVE' where id = '00000000-0000-4000-8000-000000000003'$$) = 1);
 select test_helpers.check('a reactivated user goes back to active when they had finished setup',
-  test_helpers.row_count($$update public.staff_user set status = 'ACTIVE' where id = '00000000-0000-4000-8000-000000000003'$$) = 1
-  and (select status from public.staff_user where id = '00000000-0000-4000-8000-000000000003') = 'ACTIVE');
+  (select status from public.staff_user where id = '00000000-0000-4000-8000-000000000003') = 'ACTIVE');
 
+select test_helpers.check('the Manager of A can deactivate an invited user',
+  test_helpers.row_count($$update public.staff_user set status = 'DEACTIVATED' where id = '00000000-0000-4000-8000-000000000008'$$) = 1);
+select test_helpers.check('... and reactivate them',
+  test_helpers.row_count($$update public.staff_user set status = 'ACTIVE' where id = '00000000-0000-4000-8000-000000000008'$$) = 1);
 select test_helpers.check('reactivating a user who never finished setup gives INVITED',
-  test_helpers.row_count($$update public.staff_user set status = 'DEACTIVATED' where id = '00000000-0000-4000-8000-000000000008'$$) = 1
-  and test_helpers.row_count($$update public.staff_user set status = 'ACTIVE' where id = '00000000-0000-4000-8000-000000000008'$$) = 1
-  and (select status from public.staff_user where id = '00000000-0000-4000-8000-000000000008') = 'INVITED');
+  (select status from public.staff_user where id = '00000000-0000-4000-8000-000000000008') = 'INVITED');
 
 select test_helpers.sign_in('00000000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000101');
 select test_helpers.check('an HR user cannot change anyone',
@@ -334,14 +339,16 @@ select test_helpers.check('deactivating a user was logged with the old and new s
      and row_id = '00000000-0000-4000-8000-000000000006'
      and old ->> 'status' = 'ACTIVE' and new ->> 'status' = 'DEACTIVATED') = 1);
 select test_helpers.check('an Admin can record a named event',
-  test_helpers.row_count($$select app.record_audit_event('MFA_RESET', '00000000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000101')$$) = 1
-  and (select count(*) from public.audit_log where action = 'MFA_RESET' and actor_user_id = '00000000-0000-4000-8000-000000000001') = 1);
+  test_helpers.row_count($$select app.record_audit_event('MFA_RESET', '00000000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000101')$$) = 1);
+select test_helpers.check('... and it is logged in their name',
+  (select count(*) from public.audit_log where action = 'MFA_RESET' and actor_user_id = '00000000-0000-4000-8000-000000000001') = 1);
 select test_helpers.check('an event with a made-up name is refused',
   test_helpers.is_refused($$select app.record_audit_event('MADE_UP', '00000000-0000-4000-8000-000000000003')$$));
 
+select test_helpers.check('an Admin can change a user',
+  test_helpers.row_count($$update public.staff_user set full_name = 'Test Person Five' where id = '00000000-0000-4000-8000-000000000005'$$) = 1);
 select test_helpers.check('a change an Admin made to a user is filed under no branch',
-  test_helpers.row_count($$update public.staff_user set full_name = 'Test Person Five' where id = '00000000-0000-4000-8000-000000000005'$$) = 1
-  and (select count(*) from public.audit_log where row_id = '00000000-0000-4000-8000-000000000005' and action = 'UPDATE' and branch_id is null) = 1);
+  (select count(*) from public.audit_log where row_id = '00000000-0000-4000-8000-000000000005' and action = 'UPDATE' and branch_id is null) = 1);
 
 select test_helpers.sign_in('00000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000101');
 select test_helpers.check('list_users gives the Manager of A their own branch only',
@@ -354,6 +361,128 @@ select test_helpers.check('the Manager of A reads the audit entries of branch A 
 select test_helpers.sign_in('00000000-0000-4000-8000-000000000007');
 select test_helpers.check('a deactivated user cannot record an event',
   test_helpers.is_refused($$select app.record_audit_event('MFA_RESET', '00000000-0000-4000-8000-000000000003')$$));
+
+-- ---------------------------------------------------------------------------
+-- A Branch Manager of two branches, and a branch that is switched off
+-- ---------------------------------------------------------------------------
+
+-- Only an Admin gives a person another branch. Here the owner does it, to
+-- keep the made-up data simple.
+reset role;
+insert into public.user_branch_role (user_id, branch_id, role)
+values ('00000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000102', 'BRANCH_MANAGER');
+set local role authenticated;
+
+select test_helpers.sign_in('00000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000102');
+select test_helpers.check('a Manager of A and B sees both branches',
+  (select count(*) from public.branch) = 2);
+select test_helpers.check('... and holds BRANCH_MANAGER in branch B',
+  app.has_role(array['BRANCH_MANAGER']));
+select test_helpers.check('... and sees the HR user of B',
+  (select count(*) from public.staff_user where id = '00000000-0000-4000-8000-000000000005') = 1);
+select test_helpers.check('... and can change the HR user of B',
+  test_helpers.row_count($$update public.staff_user set full_name = 'Test Person 5' where id = '00000000-0000-4000-8000-000000000005' returning id$$) = 1);
+select test_helpers.check('... and that change is filed under the branch they are working in',
+  (select count(*) from public.audit_log
+   where row_id = '00000000-0000-4000-8000-000000000005' and action = 'UPDATE' and branch_id = '00000000-0000-4000-8000-000000000102') = 1);
+select test_helpers.check('... but still cannot change the other Manager of B',
+  test_helpers.row_count($$update public.staff_user set full_name = 'Changed' where id = '00000000-0000-4000-8000-000000000004'$$) = 0);
+
+-- A change to a user is filed under a branch the user works in, never under
+-- a branch whose other managers have no business reading about them.
+select test_helpers.check('a Manager of A and B, working in B, can change an HR user of A',
+  test_helpers.row_count($$update public.staff_user set full_name = 'Test Person Three' where id = '00000000-0000-4000-8000-000000000003'$$) = 1);
+select test_helpers.check('... and that change is filed under branch A, not B',
+  (select count(*) from public.audit_log
+   where row_id = '00000000-0000-4000-8000-000000000003' and new ->> 'full_name' = 'Test Person Three' and branch_id = '00000000-0000-4000-8000-000000000101') = 1
+  and (select count(*) from public.audit_log
+       where row_id = '00000000-0000-4000-8000-000000000003' and branch_id = '00000000-0000-4000-8000-000000000102') = 0);
+select test_helpers.check('... and they cannot record an event about that user under branch B',
+  test_helpers.is_refused_with($$select app.record_audit_event('MFA_RESET', '00000000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000102')$$, 'P0001'));
+select test_helpers.check('... but can under branch A',
+  test_helpers.row_count($$select app.record_audit_event('MFA_RESET', '00000000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000101')$$) = 1);
+
+-- A manager gives a new person one branch: the one they are working in.
+select test_helpers.check('a Manager of A and B, working in B, can invite a user',
+  test_helpers.row_count($$insert into public.staff_user (id, full_name, email, invited_by) values ('00000000-0000-4000-8000-000000000011', 'Test Person 11', 'test.person.11@example.com', '00000000-0000-4000-8000-000000000002') returning id$$) = 1);
+select test_helpers.check('... cannot make them HR in the branch they are not working in',
+  test_helpers.is_refused_with($$insert into public.user_branch_role (user_id, branch_id, role) values ('00000000-0000-4000-8000-000000000011', '00000000-0000-4000-8000-000000000101', 'HR')$$, '42501'));
+select test_helpers.check('... can make them HR in the branch they are working in',
+  test_helpers.row_count($$insert into public.user_branch_role (user_id, branch_id, role) values ('00000000-0000-4000-8000-000000000011', '00000000-0000-4000-8000-000000000102', 'HR') returning id$$) = 1);
+select test_helpers.sign_in('00000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000101');
+select test_helpers.check('... and cannot then give them a second branch: that is for an Admin',
+  test_helpers.is_refused_with($$insert into public.user_branch_role (user_id, branch_id, role) values ('00000000-0000-4000-8000-000000000011', '00000000-0000-4000-8000-000000000101', 'HR')$$, '42501'));
+select test_helpers.check('the function that picks the audit branch cannot be called directly',
+  test_helpers.is_refused_with($$select app.audit_branch_for_user_change('00000000-0000-4000-8000-000000000003')$$, '42501'));
+
+select test_helpers.sign_in('00000000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-000000000102');
+select test_helpers.check('the other Manager of B reads nothing in the audit log about the HR user of A',
+  (select count(*) from public.audit_log where row_id = '00000000-0000-4000-8000-000000000003') = 0);
+
+select test_helpers.sign_in('00000000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000101');
+select test_helpers.check('an HR user cannot switch a branch off',
+  test_helpers.row_count($$update public.branch set active = false where id = '00000000-0000-4000-8000-000000000101'$$) = 0);
+
+select test_helpers.sign_in('00000000-0000-4000-8000-000000000001');
+select test_helpers.check('an Admin can switch a branch off',
+  test_helpers.row_count($$update public.branch set active = false where id = '00000000-0000-4000-8000-000000000102' returning id$$) = 1);
+select test_helpers.check('an Admin still sees a branch that is switched off',
+  (select count(*) from public.branch) = 2);
+
+select test_helpers.sign_in('00000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000102');
+select test_helpers.check('the HR user of a switched-off branch sees no branch',
+  (select count(*) from public.branch) = 0);
+select test_helpers.check('... has no access to it',
+  not app.has_branch_access('00000000-0000-4000-8000-000000000102'));
+select test_helpers.check('... and holds no role in it',
+  not app.has_role(array['HR']));
+
+select test_helpers.sign_in('00000000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-000000000102');
+select test_helpers.check('the Manager of only a switched-off branch sees nobody but themselves',
+  (select count(*) from public.staff_user) = 1);
+select test_helpers.check('... and cannot invite',
+  test_helpers.is_refused_with($$insert into public.staff_user (id, full_name, email, invited_by) values ('00000000-0000-4000-8000-000000000012', 'Test Person 12', 'test.person.12@example.com', '00000000-0000-4000-8000-000000000004')$$, '42501'));
+select test_helpers.check('... and cannot read the audit log of that branch',
+  (select count(*) from public.audit_log) = 0);
+
+select test_helpers.sign_in('00000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000101');
+select test_helpers.check('a Manager of A and B keeps branch A when B is switched off',
+  (select count(*) from public.branch) = 1 and app.has_role(array['BRANCH_MANAGER']));
+select test_helpers.check('... and no longer sees the HR user of B',
+  (select count(*) from public.staff_user where id = '00000000-0000-4000-8000-000000000005') = 0);
+select test_helpers.check('... not even the one they invited into B, nor that person''s role',
+  (select count(*) from public.staff_user where id = '00000000-0000-4000-8000-000000000011') = 0
+  and (select count(*) from public.user_branch_role where user_id = '00000000-0000-4000-8000-000000000011') = 0);
+select test_helpers.check('... and cannot change the HR user of B',
+  test_helpers.row_count($$update public.staff_user set full_name = 'Changed' where id = '00000000-0000-4000-8000-000000000005'$$) = 0);
+select test_helpers.check('... and cannot read the audit log of B',
+  (select count(*) from public.audit_log where branch_id = '00000000-0000-4000-8000-000000000102') = 0);
+select test_helpers.check('... and list_users shows them only branch A as their own',
+  (select jsonb_array_length(branches) from app.list_users() where id = '00000000-0000-4000-8000-000000000002') = 1);
+select test_helpers.sign_in('00000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000102');
+select test_helpers.check('... and cannot give a role in B',
+  test_helpers.is_refused_with($$insert into public.user_branch_role (user_id, branch_id, role) values ('00000000-0000-4000-8000-000000000011', '00000000-0000-4000-8000-000000000102', 'HR')$$, '42501'));
+
+-- An Admin role belongs to no branch, wherever the Admin was working.
+select test_helpers.sign_in('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000101');
+select test_helpers.check('an Admin working in branch A can invite a user',
+  test_helpers.row_count($$insert into public.staff_user (id, full_name, email, invited_by) values ('00000000-0000-4000-8000-000000000012', 'Test Person 12', 'test.person.12@example.com', '00000000-0000-4000-8000-000000000001')$$) = 1);
+select test_helpers.check('... and make them an Admin',
+  test_helpers.row_count($$insert into public.user_branch_role (user_id, branch_id, role) values ('00000000-0000-4000-8000-000000000012', null, 'ADMIN')$$) = 1);
+select test_helpers.check('... and both entries are filed under no branch',
+  (select count(*) from public.audit_log
+   where actor_user_id = '00000000-0000-4000-8000-000000000001' and action = 'INSERT' and branch_id is null
+     and (row_id = '00000000-0000-4000-8000-000000000012' or new ->> 'user_id' = '00000000-0000-4000-8000-000000000012')) = 2);
+
+select test_helpers.sign_in('00000000-0000-4000-8000-000000000001');
+select test_helpers.check('an Admin can switch the branch back on',
+  test_helpers.row_count($$update public.branch set active = true where id = '00000000-0000-4000-8000-000000000102' returning id$$) = 1);
+select test_helpers.sign_in('00000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000102');
+select test_helpers.check('... and its Manager reads its audit log again',
+  (select count(*) from public.audit_log where branch_id = '00000000-0000-4000-8000-000000000102') > 0);
+select test_helpers.sign_in('00000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000102');
+select test_helpers.check('... and its HR user has access again',
+  (select count(*) from public.branch) = 1 and app.has_role(array['HR']));
 
 -- ---------------------------------------------------------------------------
 -- Finishing setup

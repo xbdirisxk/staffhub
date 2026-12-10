@@ -54,14 +54,15 @@ Last reviewed: 2026-12-08 (OQ-11, C5, G18 answered)
 | G12 | Who changes employment status | F5 | Ask before F5 | open |
 | G13 | What can be soft-deleted in Phase 1, and undo | F2, F5 | `record.delete` for all roles; Admin fixes via support | open |
 | G14 | Who resets 2FA devices; the only Admin's device | F3 | Admin anyone; Branch Manager HR in own branch (ADR-027); only Admin's device: runbook | answered |
-| G15 | Multi-branch HR users: who assigns and removes | F3 | Admin only for extra branches; a Branch Manager may deactivate them (ADR-027) | open |
+| G15 | Multi-branch HR users: who assigns and removes | F3 | Admin only for extra branches; a Branch Manager may deactivate them (ADR-027) | answered (removing: G24) |
 | G16 | Who receives alerts and notifications | F10, F12 | All staff in the branch | open |
 | G17 | Employee number format and who sets it | F5 | Free text, optional | open |
 | G18 | Should RLS also check `aal2`? | F2 | Yes, as in CareHub | answered |
 | G19 | Invite emails need the email provider (OQ-06) | F3 | Resend through Supabase Auth SMTP (ADR-028) | answered |
-| G21 | May a person hold two kinds of role? | F2, F3 | No: one kind of role per person | open |
+| G21 | May a person hold two kinds of role? | F2, F3 | No: one kind of role per person | answered |
 | G22 | Dedicated owner role for `audit_log` | F2 | Not built; add-only by grants and triggers, as CareHub | open |
 | G23 | How a soft delete is done under RLS | F2, F5 | Nothing soft-deleted from the app yet; decide before F5 | open |
+| G24 | Taking a person out of one branch while they keep another | F3 | Not built; an Admin deactivates the account instead | open |
 | G20 | Safeguards around a 2FA reset | F3 | Sign the user's sessions out, write `MFA_RESET`; identity check and email to the user to confirm | open |
 
 ---
@@ -269,6 +270,7 @@ Only an Admin resets lost devices. May a Branch Manager do it for their own bran
 ### G15 — HR users in several branches
 Who assigns an HR user to a second branch? Can one branch's manager remove them from another? **Affects:** F3. **Default:** only an Admin changes a user's branches outside the manager's own branch.
 **Partly answered (2026-12-05, Zak):** the Branch Manager of branch A may deactivate an HR user who also works in branch B; the account is then off in every branch (ADR-027). Who adds a second branch is still open.
+**Answer (2026-12-10, Zak):** only an Admin gives an HR user another branch. The same goes for a Branch Manager, who may now manage more than one branch (ADR-027, amended). Taking a person out of a branch is G24.
 
 ### G16 — Who gets alerts
 Do locked-link, pending-review and infected-file alerts go to every staff user in the branch, or certain roles? **Affects:** F10, F12. **Default:** `notification.user_id = null` (all branch staff).
@@ -286,12 +288,16 @@ M3 (auth) sends invitation emails, so the email provider question blocks auth to
 
 ### G21 — One kind of role per person
 May one person be HR in one branch and a Branch Manager (or an Admin) as well? ADR-027 gives a person "a role" and says only HR and Admin may hold more than one branch, but does not rule out a mix. **Affects:** F2, F3. **Default used:** no. The database refuses a second kind of role for the same person (`app.guard_one_kind_of_role`). Raised 2026-12-08 while writing the auth migration.
+**Answer (2026-12-10, Zak):** yes, one kind of role per person. An HR user or a Branch Manager may hold that one role in several branches.
 
 ### G22 — Owner of the audit log
 `audit-and-soft-delete.md` says `audit_log` is owned by a dedicated role. On Supabase the migration runs as `postgres`, which owns every table. **Affects:** F2. **Default used:** as CareHub: no update, delete or truncate right for anyone, and triggers that refuse all three even for the owner. A dedicated owner role is not built. Raised 2026-12-08.
 
 ### G23 — How a soft delete is done under RLS
 Every read rule hides rows where `deleted_at` is set. Postgres checks the read rule on the row as it becomes, so a plain `update … set deleted_at = now()` from the app is refused. **Affects:** F2, F5 and every later table. **Default used:** nothing can be soft-deleted from the app yet (no right to set `deleted_at`). Suggested: one `security definer` function per kind of row that checks permission and marks the row. Decide before F5. Raised by `db-rls-reviewer`, 2026-12-08.
+
+### G24 — Taking a person out of a branch
+An Admin can give a person another branch, but nothing yet takes one away while the person keeps their others: no role row can be changed or removed from the app. **Affects:** F3. **Default used:** not built; an Admin deactivates the whole account when a person must lose access. Ties in with G23 (how a soft delete is done). Raised 2026-12-10.
 
 ### G20 — Safeguards around a 2FA reset
 After a reset only the password protects the account until the user sets up a new app, so someone with a phished password could set one up first. Should the manager check the person's identity outside the system before resetting, and should the user get an email telling them it happened? **Affects:** F3, support runbook. **Default:** the reset signs the user's sessions out and writes an `MFA_RESET` audit event; the identity check and the email wait for Zak's answer. Raised by the security review of the docs on 2026-12-05.

@@ -34,13 +34,15 @@ Extra rule from §10a: soft-deleting a **signed** document is Admin only (OQ-13)
 
 **Reserved, do not implement:** Phase 2 `audit.search` (Admin), `bin.restore`, `bin.purge` (Admin), `export.csv`, `pdf.generate`. Phase 3 `signature.send`, `signature.cancel`.
 
-**Not covered yet:** changing employment status (G12), assigning an HR user to an extra branch (G15), revoking a gate (G11).
+**Not covered yet:** changing employment status (G12), taking a person out of one of their branches (G24), revoking a gate (G11).
 
 ## Managing users (ADR-027)
 - Only an Admin invites, changes or deactivates a Branch Manager or another Admin.
-- A Branch Manager invites and manages HR users in their own branch only: invite, edit, deactivate, reactivate, re-send the invitation and reset the authenticator app.
+- A Branch Manager may manage one or more branches. They invite and manage HR users in the branches they manage only: invite, edit, deactivate, reactivate, re-send the invitation and reset the authenticator app.
 - A Branch Manager may deactivate an HR user who also works in another branch. The account is then off in every branch.
-- A Branch Manager cannot change a role, branches or an email address; their change must leave an HR user in their own branch. Email changes are Admin only.
+- A Branch Manager cannot change a role, branches or an email address; their change must leave an HR user in one of their own branches. Email changes are Admin only.
+- A person holds one kind of role: HR, Branch Manager or Admin, never a mix (G21).
+- Only an Admin gives an HR user or a Branch Manager another branch (G15). A Branch Manager who invites an HR user puts them in one branch: the one the manager is working in.
 - Nobody manages their own account. This stops a person promoting themselves.
 - The last active Admin cannot be deactivated or demoted.
 - An Admin may reset anyone's authenticator app (except their own).
@@ -62,3 +64,11 @@ Extra rule from §10a: soft-deleting a **signed** document is Admin only (OQ-13)
 
 ## Privacy note (readable spec §4)
 All three roles see health and DBS data because Primeway's recruiters are its HR staff. If recruiters who are not HR are hired, a Recruitment role without that access must be added **before** they get accounts. Sensitive data is in its own tables with its own policies so this needs only new policies.
+
+## Switching a branch off
+- Only an Admin switches a branch off (`branch.active = false`) or back on.
+- While a branch is off, the HR users and Branch Managers assigned to it get nothing from it. A person who also works in another branch keeps that one. A person whose only branch is off can sign in but sees no branch.
+- Nothing is removed. The branch, its assignments and its records stay in the background, and switching the branch back on gives everyone their access back. An Admin still sees the branch while it is off.
+- The screen must say all of this clearly before the Admin confirms.
+- A branch that still has workers is never deleted. The workers must be deleted first. Until then it can only be switched off. (No screen deletes a branch yet.)
+

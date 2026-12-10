@@ -2,7 +2,7 @@
 
 | Phase | Status | Milestone(s) | Spec sections | Depends on | Used by |
 | --- | --- | --- | --- | --- | --- |
-| 1 | in progress (auth tables, helpers, `withUser()` written; migration not applied yet) | M2 | §7, §8, §9, §16 (readable) | F1 | every data feature |
+| 1 | in progress (auth tables, helpers, `withUser()` written; migration applied and tested on a local database only, not on the Supabase project) | M2 | §7, §8, §9, §16 (readable) | F1 | every data feature |
 
 ## Purpose
 The schema and the database-side protection every feature relies on: branch separation in the database, an audit trail CQC can trust, and soft delete. A mistake here can expose one branch's health or DBS data to another.

@@ -2,10 +2,10 @@
 
 What is happening now. Update at the end of every session, together with `progress.md`.
 
-Last updated: 2026-12-08
+Last updated: 2026-12-10
 
 ## Now
-- **Auth step 4 (database) written on `feat/auth-schema`, not applied.** Waiting for Zak to read the migration and set `DIRECT_URL` and `DATABASE_URL`.
+- **Auth step 4 (database) on `feat/auth-schema`: applied and tested on a local Docker database only (2026-12-10).** Not applied to the Supabase project: waiting for Zak to read the migration and set `DIRECT_URL` and `DATABASE_URL`. Branch Managers may now manage several branches, and a switched-off branch gives its staff no access (Zak, 2026-12-10).
 - **Auth port, steps 1 to 3 built, waiting for Zak's review and commits:** foundations (`chore/auth-foundations`), then pure auth rules and the Supabase connection (`feat/auth-rules-supabase`). Not yet sent to Supabase: the auth settings in `supabase/config.toml` wait for `npx supabase link`, the diff and Zak's go-ahead.
 - **F1 Project setup:** repository, Next.js app, husky hooks, Claude Code settings, agents and docs skeleton exist. Milestone M1 (lint, typecheck, Vitest, Playwright, CI, Sentry, design tokens) is not done yet.
 - **Docs:** full docs set written on 2026-12-05.
@@ -22,7 +22,7 @@ Nothing is blocked today. These must be answered before their feature starts (fu
 | Before | Answer |
 | --- | --- |
 | M2 (F2) | G13 soft delete scope · C3 how transfers treat insert-only rows (can wait until M11 if the schema leaves room) |
-| M3 (F3) | G15 who adds a second branch for HR · G20 2FA reset safeguards |
+| M3 (F3) | G20 2FA reset safeguards · G24 taking a person out of a branch |
 | M4 (F5) | G1 not-hired status · G12 employment status changes · G17 employee number · OQ-05 HEIC |
 | M5 (F6) | OQ-04 target times · G3 stage 1 · G5–G7 interview, references, identity |
 

@@ -10,7 +10,7 @@ Terms as used in the code and docs. Code names are in `code` style.
 | Applicant | A person going through recruitment who has not passed Gate 2. Stored in the same `worker` table as staff |
 | Audit log (`audit_log`) | Append-only table of every change and key event. Written by database triggers and explicit app events |
 | Branch (`branch`) | One Primeway office. Each works as a separate system; no cross-branch views |
-| Branch Manager (`BRANCH_MANAGER`) | Role assigned to one branch; manages that branch's users |
+| Branch Manager (`BRANCH_MANAGER`) | Role assigned to one or more branches; manages the HR users of those branches |
 | Branch switcher | Control that sets the current branch, stored server-side and re-checked on every request |
 | `can()` | The one permission function in `src/lib/permissions.ts`. Never check `role ===` inline |
 | Compliance status | `IN_PROGRESS`, `SHADOWING`, `INDEPENDENT`, `BLOCKED`, `LEAVER`. Worked out when read, never stored |

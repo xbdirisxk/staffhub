@@ -26,7 +26,10 @@ All `set_config` calls are transaction-local (`true`) so nothing leaks between p
 | --- | --- |
 | `app.current_user_id()` | `auth.uid()` |
 | `app.current_branch_id()` | `current_setting('app.branch_id', true)::uuid` |
-| `app.has_branch_access(b uuid)` | user is ADMIN or assigned to `b` |
+| `app.has_branch_access(b uuid)` | user is ADMIN, or assigned to `b` while `b` is switched on and not deleted |
+| `app.manages_branch(b uuid)` | user is a Branch Manager of `b`, and `b` is switched on and not deleted |
+| `app.is_branch_manager()` | user manages at least one such branch |
+| `app.has_any_role(u uuid)` | person `u` holds a role row; used so an inviter's sight of an invitee ends once they have a role |
 | `app.has_role(r text[])` | user has one of the roles |
 
 Every helper also checks `aal2` in the claims, that the person has a `staff_user` row and that the account is active (G18, answered: yes, as CareHub).
@@ -40,7 +43,7 @@ S = select, I = insert, U = update. "branch" = standard policy. All three roles 
 | Table | ADMIN | BRANCH_MANAGER | HR | Notes |
 | --- | --- | --- | --- | --- |
 | `branch` | S I U | S (own) | S (assigned) | create = Admin only |
-| `staff_user`, `user_branch_role` | S (all); I U (all but own row) | S (own branch); I U (HR in own branch, not own row; `with check` keeps role HR and the manager's branch; no email change) | S (own row) | `user.manage` (ADR-027) |
+| `staff_user`, `user_branch_role` | S (all); I U (all but own row) | S (branches they manage); I U (HR in the branches they manage, not own row; `with check` keeps role HR and one of the manager's branches; no email change) | S (own row) | `user.manage` (ADR-027) |
 | `worker` and child record tables | S I U (branch) | S I U (branch) | S I U (branch) | standard policy |
 | `dbs_record`, `health_declaration`, `equal_opportunities` | branch + `has_role` | branch + `has_role` | branch + `has_role` | own policies so a Recruitment role can be excluded later; equal-opps never joined into profile reads |
 | `document_type`, `training_course` | S I U | S | S | shared (null branch) or own branch; `settings.manage` |

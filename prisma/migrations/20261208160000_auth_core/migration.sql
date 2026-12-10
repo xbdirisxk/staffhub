@@ -1,7 +1,7 @@
 -- Auth core: branches, staff users, their roles, the audit log and the access
 -- rules. Adapted from CareHub's "users_regions_audit" migration: regions
 -- became branches, and a person's role and branch moved to their own table so
--- that an HR user can work in several branches.
+-- that an HR user or a Branch Manager can work in several branches.
 --
 -- What this file sets up:
 --   1. The "app" schema for helper functions, and the login the web app uses.
@@ -78,6 +78,12 @@ create unique index staff_user_email_is_unique
   on public.staff_user (lower(email)) where deleted_at is null;
 
 -- One office of Primeway. Every worker record will belong to one branch.
+--
+-- "active" is the switch an Admin uses to close a branch and to bring it
+-- back. A branch that is switched off gives no access to the HR users and
+-- Branch Managers assigned to it (a person who also works in another branch
+-- keeps that one). Nothing is removed: the assignments stay, so switching the
+-- branch back on gives everyone their access back.
 create table public.branch (
   id uuid primary key default gen_random_uuid(),
   name text not null check (char_length(btrim(name)) between 2 and 60),
@@ -100,8 +106,9 @@ create unique index branch_code_is_unique
 
 -- Which role a person holds, and in which branch.
 --   - An Admin has one row with no branch: they work across every branch.
---   - A Branch Manager has exactly one row, for their one branch.
+--   - A Branch Manager has one row for each branch they manage.
 --   - An HR user has one row for each branch they work in.
+-- A person holds one kind of role: see guard_one_kind_of_role in section 5.
 create table public.user_branch_role (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references public.staff_user (id),
@@ -121,13 +128,10 @@ create table public.user_branch_role (
 create unique index user_branch_role_one_row_per_branch
   on public.user_branch_role (user_id, branch_id)
   where deleted_at is null and branch_id is not null;
--- One Admin row, and one Branch Manager row, per person at most.
+-- One Admin row per person at most.
 create unique index user_branch_role_one_admin_row
   on public.user_branch_role (user_id)
   where deleted_at is null and role = 'ADMIN';
-create unique index user_branch_role_one_manager_row
-  on public.user_branch_role (user_id)
-  where deleted_at is null and role = 'BRANCH_MANAGER';
 create index user_branch_role_branch_id on public.user_branch_role (branch_id);
 
 -- Who did what, and when. Rows are only ever added: see section 6.
@@ -204,8 +208,9 @@ grant update (name, code, active) on public.branch to authenticated;
 
 grant select on public.user_branch_role to authenticated;
 grant insert (user_id, branch_id, role) on public.user_branch_role to authenticated;
--- No right to change or remove a role row yet (TBC: G15, who changes a
--- person's branches).
+-- No right to change or remove a role row yet. An Admin adds a person to
+-- another branch by adding a row (G15). Taking a person out of a branch waits
+-- for user management (TBC: G24).
 
 grant select on public.audit_log to authenticated;
 
@@ -275,20 +280,49 @@ as $$
   )
 $$;
 
--- The one branch the person manages. Empty when they are not a Branch Manager.
-create function app.my_managed_branch_id()
-returns uuid
+-- Whether the person is the Branch Manager of this branch. A Branch Manager
+-- can manage several branches. A branch that is switched off or deleted does
+-- not count.
+create function app.manages_branch(target_branch_id uuid)
+returns boolean
 language sql
 stable
 security definer
 set search_path = ''
 as $$
-  select r.branch_id
-  from public.user_branch_role r
-  where app.is_active_user()
-    and r.user_id = (select auth.uid())
-    and r.role = 'BRANCH_MANAGER'
-    and r.deleted_at is null
+  select target_branch_id is not null
+    and app.is_active_user()
+    and exists (
+      select 1
+      from public.user_branch_role r
+      join public.branch b on b.id = r.branch_id
+      where r.user_id = (select auth.uid())
+        and r.branch_id = target_branch_id
+        and r.role = 'BRANCH_MANAGER'
+        and r.deleted_at is null
+        and b.active
+        and b.deleted_at is null
+    )
+$$;
+
+-- Whether the person is the Branch Manager of at least one open branch.
+create function app.is_branch_manager()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select app.is_active_user() and exists (
+    select 1
+    from public.user_branch_role r
+    join public.branch b on b.id = r.branch_id
+    where r.user_id = (select auth.uid())
+      and r.role = 'BRANCH_MANAGER'
+      and r.deleted_at is null
+      and b.active
+      and b.deleted_at is null
+  )
 $$;
 
 -- THE BRANCH RULE. Every later table that holds worker data uses it:
@@ -297,9 +331,11 @@ $$;
 --          and app.has_branch_access(branch_id)
 --          and deleted_at is null)
 --
--- An Admin can access every branch. Anyone else can access only the branches
--- they are assigned to. Because this looks at the assignments and not at
--- app.branch_id, a made-up app.branch_id gets nothing.
+-- An Admin can access every branch, including one that is switched off, so
+-- that they can switch it back on. Anyone else can access only the branches
+-- they are assigned to, and only while the branch is switched on. Because
+-- this looks at the assignments and not at app.branch_id, a made-up
+-- app.branch_id gets nothing.
 create function app.has_branch_access(target_branch_id uuid)
 returns boolean
 language sql
@@ -318,7 +354,9 @@ as $$
       where r.user_id = (select auth.uid())
         and r.branch_id = target_branch_id
         and r.deleted_at is null
-        -- An assignment to a deleted branch opens nothing.
+        -- An assignment to a branch that is switched off or deleted opens
+        -- nothing.
+        and b.active
         and b.deleted_at is null
     )
   end
@@ -339,18 +377,40 @@ as $$
     else exists (
       select 1
       from public.user_branch_role r
+      join public.branch b on b.id = r.branch_id
       where r.user_id = (select auth.uid())
         and r.branch_id = app.current_branch_id()
         and r.role::text = any (roles)
         and r.deleted_at is null
+        and b.active
+        and b.deleted_at is null
     )
   end
 $$;
 
+-- Whether a person holds any role yet. It is a function, and not a lookup
+-- written inside an access rule, because a lookup inside a rule only sees
+-- the role rows the asker may read, and would wrongly answer "none".
+create function app.has_any_role(target_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select app.is_active_user() and exists (
+    select 1
+    from public.user_branch_role r
+    where r.user_id = target_id
+      and r.deleted_at is null
+  )
+$$;
+
 -- Whether the signed-in person may see one user.
 --   - An Admin sees everyone.
---   - A Branch Manager sees the people in their own branch, and the people
---     they invited.
+--   - A Branch Manager sees the people in the branches they manage, and a
+--     person they invited who has no role yet. Once the person has a role,
+--     only the branch decides: an invite gives no lasting right to see them.
 --   - Everyone sees themselves.
 create function app.can_see_user(target_id uuid)
 returns boolean
@@ -363,19 +423,27 @@ as $$
     when not app.is_active_user() then false
     when target_id = (select auth.uid()) then true
     when app.is_admin() then true
-    when app.my_managed_branch_id() is not null then
+    when app.is_branch_manager() then
       exists (
         select 1
         from public.user_branch_role r
         where r.user_id = target_id
-          and r.branch_id = app.my_managed_branch_id()
+          and app.manages_branch(r.branch_id)
           and r.deleted_at is null
       )
-      or exists (
-        select 1
-        from public.staff_user u
-        where u.id = target_id
-          and u.invited_by = (select auth.uid())
+      or (
+        exists (
+          select 1
+          from public.staff_user u
+          where u.id = target_id
+            and u.invited_by = (select auth.uid())
+        )
+        and not exists (
+          select 1
+          from public.user_branch_role r
+          where r.user_id = target_id
+            and r.deleted_at is null
+        )
       )
     else false
   end
@@ -386,8 +454,8 @@ $$;
 --     themselves, and stops the last Admin locking everyone out.
 --   - An Admin manages everyone else.
 --   - A Branch Manager manages a person only when every role that person
---     holds is HR, and one of them is in the manager's own branch. An HR user
---     who also works in another branch still counts.
+--     holds is HR, and one of them is in a branch the manager manages. An HR
+--     user who also works in another branch still counts.
 create function app.can_manage_user(target_id uuid)
 returns boolean
 language sql
@@ -399,13 +467,13 @@ as $$
     when not app.is_active_user() then false
     when target_id = (select auth.uid()) then false
     when app.is_admin() then true
-    when app.my_managed_branch_id() is not null then
+    when app.is_branch_manager() then
       exists (
         select 1
         from public.user_branch_role r
         where r.user_id = target_id
           and r.role = 'HR'
-          and r.branch_id = app.my_managed_branch_id()
+          and app.manages_branch(r.branch_id)
           and r.deleted_at is null
       )
       and not exists (
@@ -421,10 +489,12 @@ $$;
 
 -- Whether the signed-in person may give one role row to one user.
 --   - Nobody gives themselves a role.
---   - An Admin gives any role to anyone else.
---   - A Branch Manager gives only HR, only in their own branch, and only to
---     a person they have just invited who has no role yet. They cannot add
---     an existing HR user from another branch (TBC: G15, Admin only).
+--   - An Admin gives any role to anyone else. That is also how an HR user or
+--     a Branch Manager gets another branch (G15: Admin only).
+--   - A Branch Manager gives only HR, only in the branch they are working in
+--     right now (which they must manage), and only to a person they have just
+--     invited who has no role yet. So a manager gives a new person one branch;
+--     any further branch is for an Admin.
 create function app.can_give_role(
   target_id uuid,
   target_role public.staff_role,
@@ -440,9 +510,10 @@ as $$
     when not app.is_active_user() then false
     when target_id = (select auth.uid()) then false
     when app.is_admin() then true
-    when app.my_managed_branch_id() is not null then
+    when app.is_branch_manager() then
       target_role = 'HR'
-      and target_branch_id = app.my_managed_branch_id()
+      and app.manages_branch(target_branch_id)
+      and target_branch_id = app.current_branch_id()
       and exists (
         select 1
         from public.staff_user u
@@ -461,6 +532,45 @@ as $$
   end
 $$;
 
+-- The branch a change to a user is filed under in the audit log. A user
+-- belongs to no single branch, so it depends on who made the change:
+--   - an Admin: no branch, so only Admins read it;
+--   - a Branch Manager: a branch they manage that the user works in. The
+--     branch the manager is working in comes first; otherwise another one
+--     they share. It is never a branch the user does not work in, or that
+--     branch's other managers could read about a person who is not theirs.
+--   - a person with no role yet (just invited): the branch the manager is
+--     working in. Their role row must go in that same branch: can_give_role.
+create function app.audit_branch_for_user_change(target_id uuid)
+returns uuid
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select case
+    when app.is_admin() then null
+    when exists (
+      select 1
+      from public.user_branch_role theirs
+      where theirs.user_id = target_id
+        and theirs.deleted_at is null
+    ) then (
+      select theirs.branch_id
+      from public.user_branch_role theirs
+      where theirs.user_id = target_id
+        and theirs.deleted_at is null
+        and app.manages_branch(theirs.branch_id)
+      order by
+        (theirs.branch_id = app.current_branch_id()) desc,
+        theirs.branch_id
+      limit 1
+    )
+    when app.manages_branch(app.current_branch_id()) then app.current_branch_id()
+    else null
+  end
+$$;
+
 -- ---------------------------------------------------------------------------
 -- 4. The access rules
 -- ---------------------------------------------------------------------------
@@ -476,7 +586,8 @@ create policy "People can read the users they may see"
       app.can_see_user(id)
       or (
         invited_by = (select auth.uid())
-        and app.my_managed_branch_id() is not null
+        and app.is_branch_manager()
+        and not app.has_any_role(id)
       )
     )
   );
@@ -488,7 +599,7 @@ create policy "Admins and Branch Managers can invite users"
   with check (
     id <> (select auth.uid())
     and invited_by = (select auth.uid())
-    and (app.is_admin() or app.my_managed_branch_id() is not null)
+    and (app.is_admin() or app.is_branch_manager())
   );
 
 -- Checked twice: on the row as it was, and on the row as it would become.
@@ -524,7 +635,7 @@ create policy "Admins and Branch Managers can read the audit log"
     app.is_admin()
     or (
       branch_id is not null
-      and branch_id = app.my_managed_branch_id()
+      and app.manages_branch(branch_id)
     )
   );
 
@@ -674,8 +785,8 @@ create trigger touch_user_branch_role_updated
   for each row execute function app.touch_updated();
 
 -- A person holds one kind of role. They cannot be HR in one branch and a
--- Branch Manager or an Admin as well. (The unique indexes above already stop
--- a second Admin row or a second Branch Manager row.)
+-- Branch Manager or an Admin as well (G21). An HR user or a Branch Manager
+-- may hold that one role in several branches.
 create function app.guard_one_kind_of_role()
 returns trigger
 language plpgsql
@@ -683,6 +794,10 @@ security definer
 set search_path = ''
 as $$
 begin
+  -- Two role rows for one person added at the same moment must take turns,
+  -- or both could pass the check below.
+  perform pg_advisory_xact_lock(hashtext('staffhub.roles.' || new.user_id::text));
+
   if new.deleted_at is null and exists (
     select 1
     from public.user_branch_role r
@@ -736,13 +851,19 @@ begin
 
   -- The branch the row belongs to. For the branch table that is the row
   -- itself. A user belongs to no single branch, so a change to a user is
-  -- filed under a branch only when a Branch Manager made it: their own
-  -- branch. A change an Admin made to a user is for Admins to read. Any other
-  -- row with no branch is filed under the branch the person is working in.
+  -- filed under a branch only when a Branch Manager made it: see
+  -- audit_branch_for_user_change. A change an Admin made to a user is for
+  -- Admins to read. A role row is filed under its own branch, and an Admin
+  -- role row (no branch) under none. Any other row with no branch is filed
+  -- under the branch the person is working in.
   if tg_table_name = 'branch' then
     event_branch_id := (coalesce(new_row, old_row) ->> 'id')::uuid;
   elsif tg_table_name = 'staff_user' then
-    event_branch_id := app.my_managed_branch_id();
+    event_branch_id := app.audit_branch_for_user_change(
+      (coalesce(new_row, old_row) ->> 'id')::uuid
+    );
+  elsif tg_table_name = 'user_branch_role' then
+    event_branch_id := (coalesce(new_row, old_row) ->> 'branch_id')::uuid;
   else
     event_branch_id := coalesce(
       (coalesce(new_row, old_row) ->> 'branch_id')::uuid,
@@ -816,7 +937,8 @@ returns table (
   email text,
   status public.staff_user_status,
   role public.staff_role,
-  -- [{ "id": ..., "name": ..., "code": ... }], empty for an Admin.
+  -- [{ "id": ..., "name": ..., "code": ..., "active": ... }], empty for an
+  -- Admin.
   branches jsonb,
   invited_at timestamptz,
   invited_by_name text,
@@ -843,7 +965,9 @@ as $$
     coalesce(
       (
         select jsonb_agg(
-          jsonb_build_object('id', b.id, 'name', b.name, 'code', b.code)
+          jsonb_build_object(
+            'id', b.id, 'name', b.name, 'code', b.code, 'active', b.active
+          )
           order by b.name
         )
         from public.user_branch_role r
@@ -932,6 +1056,22 @@ begin
     raise exception 'You have no access to that branch';
   end if;
 
+  -- A Branch Manager files an event only under a branch they manage that the
+  -- user works in. Otherwise an event about a person of branch A could be
+  -- filed under branch B, hidden from A and shown to B.
+  if not app.is_admin() and (
+    not app.manages_branch(coalesce(p_branch_id, app.current_branch_id()))
+    or not exists (
+      select 1
+      from public.user_branch_role r
+      where r.user_id = p_target_user_id
+        and r.branch_id = coalesce(p_branch_id, app.current_branch_id())
+        and r.deleted_at is null
+    )
+  ) then
+    raise exception 'That user does not work in that branch';
+  end if;
+
   if pg_column_size(coalesce(p_details, '{}'::jsonb)) > 4000 then
     raise exception 'The details of an audit event are too long';
   end if;
@@ -962,9 +1102,11 @@ grant execute on function
   app.current_branch_id(),
   app.is_active_user(),
   app.is_admin(),
-  app.my_managed_branch_id(),
+  app.manages_branch(uuid),
+  app.is_branch_manager(),
   app.has_branch_access(uuid),
   app.has_role(text[]),
+  app.has_any_role(uuid),
   app.can_see_user(uuid),
   app.can_manage_user(uuid),
   app.can_give_role(uuid, public.staff_role, uuid),

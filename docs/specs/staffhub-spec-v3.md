@@ -88,7 +88,7 @@ There are three roles. Each user is assigned to one or more branches and only ev
 
 | Permission | Admin | Branch Manager | HR |
 | --- | --- | --- | --- |
-| Branches | All, switches between them | Own branch | One or more assigned |
+| Branches | All, switches between them | One or more assigned | One or more assigned |
 | Create branches | Yes | No | No |
 | Onboarding stages (create, edit, upload evidence, enter applications) | Yes | Yes | Yes |
 | Staff after onboarding (renewals, supervisions, records) | Yes | Yes | Yes |
@@ -112,9 +112,9 @@ There are three roles. Each user is assigned to one or more branches and only ev
 
 Each branch works as a separate system for its users, but there is one codebase and one database. Every branch record carries a `branch_id`. Separation is enforced twice: in the server code, where every query is scoped to the user's current branch and checked against their role, and in the database through row-level security (section 14).
 
-- **No combined dashboard.** Admin picks a branch from the branch switcher and sees only that branch. HR users with several branches use the same switcher.
+- **No combined dashboard.** Admin picks a branch from the branch switcher and sees only that branch. Branch Managers and HR users with several branches use the same switcher.
 - **Shared settings.** Only Admin adds or changes training courses and document types, either shared by all branches or for one branch.
-- **Users** are created per branch. Branch Managers manage HR users in their own branch, including resetting a lost authenticator app; only Admin invites or manages Branch Managers (amended 2026-12-05). A user account is invited, active or deactivated. Only Admin creates branches.
+- **Users** are created per branch. Branch Managers manage HR users in the branches they manage, including resetting a lost authenticator app; only Admin invites or manages Branch Managers (amended 2026-12-05). A Branch Manager may manage more than one branch, only Admin gives a person another branch, and a person holds one kind of role (amended 2026-12-10). Only Admin switches a branch off or back on: while it is off its HR users and Branch Managers lose access to it, and nothing is removed (amended 2026-12-10). A user account is invited, active or deactivated. Only Admin creates branches.
 - **Transfers.** Only Admin can move a worker to another branch. The record moves with its full history, the transfer is logged with a reason, and the worker shows a "Transfer review" flag in the receiving branch until a Branch Manager or HR user there confirms they have reviewed compliance. Any extra CQC steps are added later as a checklist.
 
 ## 6. Staff journey, gates and compliance status
