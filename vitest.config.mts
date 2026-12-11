@@ -10,7 +10,9 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    include: ["src/**/*.test.ts"],
+    // The second folder holds helpers of the browser tests that are plain
+    // functions, such as working out a one-time code.
+    include: ["src/**/*.test.ts", "tests/e2e/support/*.test.ts"],
     alias: {
       // "server-only" throws when it is loaded outside a Next.js server build.
       // In tests it is swapped for an empty file, so server code can be tested.
