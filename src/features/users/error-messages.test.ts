@@ -1,6 +1,66 @@
 import { describe, expect, test } from "vitest";
 
-import { inviteErrorMessage, resendErrorMessage } from "./error-messages";
+import {
+  inviteErrorMessage,
+  inviteRefusal,
+  NEUTRAL_INVITE_ERROR,
+  resendErrorMessage,
+} from "./error-messages";
+
+describe("inviteRefusal", () => {
+  const takenElsewhere = {
+    kind: "emailTaken",
+    visibleToInviter: false,
+  } as const;
+  const takenInOwnBranch = {
+    kind: "emailTaken",
+    visibleToInviter: true,
+  } as const;
+
+  test("gives a Branch Manager the same answer for an email in another branch as for any other failure", () => {
+    const forAnotherBranch = inviteRefusal(false, takenElsewhere);
+
+    expect(forAnotherBranch).toEqual({
+      message: NEUTRAL_INVITE_ERROR,
+      emailFieldMessage: null,
+    });
+
+    const sendFailureCodes = [
+      "email_exists",
+      "over_email_send_rate_limit",
+      "email_address_not_authorized",
+      "email_address_invalid",
+      "something_new",
+      undefined,
+    ];
+    for (const code of sendFailureCodes) {
+      expect(inviteRefusal(false, { kind: "sendFailed", code })).toEqual(
+        forAnotherBranch,
+      );
+    }
+  });
+
+  test("tells a Branch Manager about a person they can already see", () => {
+    expect(inviteRefusal(false, takenInOwnBranch).emailFieldMessage).toBe(
+      "This person already has an account.",
+    );
+  });
+
+  test("tells an Admin that the person already has an account", () => {
+    expect(inviteRefusal(true, takenElsewhere).emailFieldMessage).toBe(
+      "This person already has an account.",
+    );
+  });
+
+  test("gives an Admin the exact reason an email could not be sent", () => {
+    expect(
+      inviteRefusal(true, {
+        kind: "sendFailed",
+        code: "over_email_send_rate_limit",
+      }).message,
+    ).toBe(inviteErrorMessage("over_email_send_rate_limit"));
+  });
+});
 
 describe("inviteErrorMessage", () => {
   test("says the email service may be disconnected when an address is not authorised", () => {

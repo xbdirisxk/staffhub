@@ -11,7 +11,7 @@ Last updated: 2026-12-11
 
 ## Next
 1. Zak reviews and merges `feat/auth-sign-in`, then tries scenarios 1 to 3 of F3 in the browser.
-2. Answer G28 (limits on guessing a password or code) before real staff use the system. Then G20, G24 to G27 and G29 (each has a default in use).
+2. Answer G28 (limits on guessing a password or code) before real staff use the system. Zak answered G20 and G24 to G29 on 2026-12-11; still to build: the lock after 7 wrong tries (G28), the email after a two-step reset (G20), taking a person out of one branch (G24), changing a role (G25) and sign-in events for Branch Managers (G26). Each needs one more detail from Zak first (see `open-questions.md`). G30 (audit address after the move) is open.
 3. Rest of M1: CI runs lint, typecheck, unit and browser tests; Sentry with PII scrubbing.
 4. M4 worker profile (F5). Answer G23 (soft delete under RLS), G1, G12, G17 and OQ-05 first.
 

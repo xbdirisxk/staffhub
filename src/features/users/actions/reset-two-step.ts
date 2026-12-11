@@ -50,6 +50,10 @@ export const resetTwoStep = createAction(userIdSchema, async ({ userId }) => {
   // access. This is finished before Supabase is asked to remove the app,
   // because Supabase changes the same sessions and would wait for us.
   // If a later step fails, the person only has to sign in again.
+  // That case leaves a sign-out with no audit entry. It is accepted: nothing
+  // else about the account has changed, the manager is shown an error and
+  // tries again, and writing MFA_RESET here would leave a false entry, in a
+  // log that can never be corrected, whenever the reset itself then failed.
   await withUser(
     context,
     (tx) => tx.$queryRaw`select app.end_sessions_of(${target.id}::uuid)::text`,

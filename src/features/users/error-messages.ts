@@ -30,6 +30,54 @@ export function inviteErrorMessage(code: string | undefined): string {
   return GENERAL_INVITE_ERROR;
 }
 
+// What a Branch Manager is told when an invitation fails for a reason that
+// could depend on people in branches they do not manage. Every such failure
+// gives this same message, so it cannot be used to find out whether an email
+// belongs to somebody in another branch (G29).
+export const NEUTRAL_INVITE_ERROR =
+  "We could not invite this email. Ask an Admin.";
+
+const ALREADY_HAS_ACCOUNT_MESSAGE = "This person already has an account.";
+
+export type InviteFailure =
+  // The email already has an account. "visibleToInviter" is true when the
+  // person asking can already see that account in their own users list.
+  | { kind: "emailTaken"; visibleToInviter: boolean }
+  // Supabase could not send the invitation.
+  | { kind: "sendFailed"; code: string | undefined };
+
+export type InviteRefusal = {
+  message: string;
+  // The message to show under the email box, when there is one.
+  emailFieldMessage: string | null;
+};
+
+// Chooses what the person who sent an invitation is told when it fails.
+// An Admin sees every user, so an Admin gets the exact reason. A Branch
+// Manager gets the exact reason only for a person they can already see.
+export function inviteRefusal(
+  inviterIsAdmin: boolean,
+  failure: InviteFailure,
+): InviteRefusal {
+  if (failure.kind === "emailTaken") {
+    if (inviterIsAdmin || failure.visibleToInviter) {
+      return {
+        message: CHECK_FIELDS_ERROR,
+        emailFieldMessage: ALREADY_HAS_ACCOUNT_MESSAGE,
+      };
+    }
+    return { message: NEUTRAL_INVITE_ERROR, emailFieldMessage: null };
+  }
+
+  if (inviterIsAdmin) {
+    return {
+      message: inviteErrorMessage(failure.code),
+      emailFieldMessage: null,
+    };
+  }
+  return { message: NEUTRAL_INVITE_ERROR, emailFieldMessage: null };
+}
+
 // For sending an invitation again.
 export function resendErrorMessage(code: string | undefined): string {
   // Supabase refuses a second invitation once the first link was opened.

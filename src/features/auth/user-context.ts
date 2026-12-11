@@ -27,6 +27,8 @@ export async function getUserContext(
 // The address the request came from, for the audit log. The host (Vercel)
 // writes it into this header, with the visitor's own address first.
 // withUser() drops anything that is not a real address.
+// TBC: G30. Off Vercel (DigitalOcean, ADR-029) a visitor can write the first
+// value themselves. Which header and which trusted hop to read is open.
 export async function readClientIp(): Promise<string | null> {
   const headerList = await headers();
   const forwardedFor = headerList.get("x-forwarded-for");

@@ -10,7 +10,7 @@ Everything that is not decided yet lives here, in one place. Nothing in this fil
 
 Status values: `open` · `answered` · `superseded`
 
-Last reviewed: 2026-12-11 (G24 to G27 and G29 answered; G20 and G28 partly)
+Last reviewed: 2026-12-11 (G24 to G27 and G29 answered; G20 and G28 partly; G30 added)
 
 ## Summary
 
@@ -67,7 +67,8 @@ Last reviewed: 2026-12-11 (G24 to G27 and G29 answered; G20 and G28 partly)
 | G26 | Who reads sign-in events | F3 | Admins, and a Branch Manager for the HR users of their own branches. Branch Manager part not built yet | answered |
 | G27 | An Admin with no branch chosen | F3, F5 | Admin chooses a branch in the top bar; Users and Branches work without one | answered |
 | G28 | Limits on guessing a password or code; locking an account | F3, go-live | Lock the account after 7 wrong tries (not built yet). How long, and who unlocks, still open | **partly answered, build before real use** |
-| G29 | A Branch Manager learns whether an email is already a user | F3 | Accepted | answered |
+| G29 | A Branch Manager learns whether an email is already a user | F3 | A Branch Manager gets one neutral message for every invite failure outside their own branches. A weaker hint remains | answered (changed after review) |
+| G30 | Which address to write to the audit log after the move to DigitalOcean | F3, F9, go-live | First `x-forwarded-for` value (right on Vercel) | open |
 | G20 | Safeguards around a 2FA reset | F3 | Sign the user's sessions out, write `MFA_RESET`, email the user (email not built yet). Identity check still open | partly answered |
 
 ---
@@ -324,6 +325,11 @@ The app signs people in from the server, so Supabase Auth's limits (per address)
 ### G29 — A Branch Manager learns whether an email is a user
 Before an invitation is sent the app checks that the email has no account. A Branch Manager who types an email therefore learns whether that person is a StaffHub user, even in another branch (nothing else about them). **Affects:** F3. **Default used:** accepted, because the invitation could not be made unique otherwise. Raised by both reviewers, 2026-12-11.
 **Answer (2026-12-11, Zak):** accepted.
+**Changed the same day, after the review of pull request 9:** the exact message broke the rule that an error must not show whether a record exists in another branch. A Branch Manager now gets one neutral message ("We could not invite this email. Ask an Admin.") for every invite failure that could depend on another branch: the email exists elsewhere, the email could not be sent, or two people invited at once. They still get the exact message for a person they can already see in their own branches, and an Admin always does. The database check is unchanged.
+**What remains, to look at later:** other invite failures are rare, so the neutral message still hints that the email may exist somewhere, and that answer comes back a little faster because no email is tried. Closing both would mean showing a false "invitation sent", which is not planned.
+
+### G30 — Which address to write to the audit log after the move
+The app writes the first value of the `x-forwarded-for` header to the audit log (`src/features/auth/user-context.ts`). Vercel sets that header itself, so the value is the visitor's. Behind another proxy a visitor can send their own first value, and the log would record a false address. **Affects:** F3, F9, go-live on DigitalOcean (ADR-029). **Default used:** the first value, while the app is on Vercel. **To decide at the move:** which header the new host's proxy sets and which hop in it to trust. Raised by the review of pull request 9, 2026-12-11.
 
 ### G20 — Safeguards around a 2FA reset
 After a reset only the password protects the account until the user sets up a new app, so someone with a phished password could set one up first. Should the manager check the person's identity outside the system before resetting, and should the user get an email telling them it happened? **Affects:** F3, support runbook. **Default:** the reset signs the user's sessions out (built 2026-12-11: `app.end_sessions_of`; a page already open stops within five minutes) and writes an `MFA_RESET` audit event; the identity check and the email wait for Zak's answer. Raised by the security review of the docs on 2026-12-05.

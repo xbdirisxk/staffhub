@@ -12,17 +12,14 @@ import { getActingManager, getAllowedInviteDomains } from "../data";
 import {
   CANNOT_GIVE_ROLE_ERROR,
   CHECK_FIELDS_ERROR,
-  inviteErrorMessage,
+  type InviteFailure,
+  inviteRefusal,
 } from "../error-messages";
 import { isAllowedInviteEmail } from "../invite-emails";
 import { inviteUserSchema } from "../schema";
 
 // Prisma's code for "this value must be unique and is already used".
 const ALREADY_EXISTS_CODE = "P2002";
-
-const ALREADY_HAS_ACCOUNT = {
-  email: ["This person already has an account."],
-};
 
 /**
  * Invites a new user: Supabase creates their sign-in and emails them a link,
@@ -36,9 +33,13 @@ const ALREADY_HAS_ACCOUNT = {
  * 4. Add the account and its roles as the person asking, in one go, so the
  *    database checks the rule once more and writes the audit entry in their
  *    name.
+ *
+ * A Branch Manager is never told that an email belongs to somebody outside
+ * their own branches: see inviteRefusal() in ../error-messages.ts (G29).
  */
 export const inviteUser = createAction(inviteUserSchema, async (input) => {
   const manager = await getActingManager();
+  const inviterIsAdmin = manager.person.role === "ADMIN";
 
   // Emails are stored in lower case, so the same address cannot be added
   // twice with different capitals.
@@ -87,11 +88,20 @@ export const inviteUser = createAction(inviteUserSchema, async (input) => {
     const branchesFound = await tx.branch.count({
       where: { id: { in: branchIds }, active: true, deletedAt: null },
     });
+    // Asks about every branch, so no email goes to an existing user.
     const emailRows = await tx.$queryRaw<
       { taken: boolean }[]
     >`select app.staff_email_exists(${email}) as taken`;
+    // Counts only the accounts the person asking is allowed to see.
+    const visibleAccounts = await tx.staffUser.count({
+      where: { email: { equals: email, mode: "insensitive" }, deletedAt: null },
+    });
 
-    return { branchesFound, emailTaken: emailRows[0].taken === true };
+    return {
+      branchesFound,
+      emailTaken: emailRows[0].taken === true,
+      emailVisibleToInviter: visibleAccounts > 0,
+    };
   });
 
   if (checked.branchesFound !== branchIds.length) {
@@ -100,14 +110,20 @@ export const inviteUser = createAction(inviteUserSchema, async (input) => {
     });
   }
   if (checked.emailTaken) {
-    throw new ActionError(CHECK_FIELDS_ERROR, ALREADY_HAS_ACCOUNT);
+    throw inviteFailed(inviterIsAdmin, {
+      kind: "emailTaken",
+      visibleToInviter: checked.emailVisibleToInviter,
+    });
   }
 
   // Supabase creates the sign-in and emails the link. If the email cannot be
   // sent, Supabase creates nothing.
   const invitation = await sendInvitation(email, input.fullName);
   if (!invitation.ok) {
-    throw new ActionError(inviteErrorMessage(invitation.errorCode));
+    throw inviteFailed(inviterIsAdmin, {
+      kind: "sendFailed",
+      code: invitation.errorCode,
+    });
   }
   const newUserId = invitation.userId;
 
@@ -145,8 +161,12 @@ export const inviteUser = createAction(inviteUserSchema, async (input) => {
     // The account is already there: somebody else invited the same person a
     // moment ago. The sign-in belongs to that invitation, so it must NOT be
     // removed. Removing it would delete their account.
+    // That person may be in another branch, so a Branch Manager is not told.
     if (hasErrorCode(error, ALREADY_EXISTS_CODE)) {
-      throw new ActionError(CHECK_FIELDS_ERROR, ALREADY_HAS_ACCOUNT);
+      throw inviteFailed(inviterIsAdmin, {
+        kind: "emailTaken",
+        visibleToInviter: false,
+      });
     }
 
     // Anything else left a sign-in with no account. Take it away again.
@@ -164,6 +184,20 @@ export const inviteUser = createAction(inviteUserSchema, async (input) => {
 
   return { email };
 });
+
+// Builds the error for a failed invitation, in the words this person may see.
+function inviteFailed(
+  inviterIsAdmin: boolean,
+  failure: InviteFailure,
+): ActionError {
+  const refusal = inviteRefusal(inviterIsAdmin, failure);
+  if (refusal.emailFieldMessage === null) {
+    return new ActionError(refusal.message);
+  }
+  return new ActionError(refusal.message, {
+    email: [refusal.emailFieldMessage],
+  });
+}
 
 function hasErrorCode(error: unknown, code: string): boolean {
   return (
