@@ -14,8 +14,8 @@ Build order follows the milestones M1 to M12. A milestone may deliver part of a 
 | --- | --- | --- | --- | --- | --- |
 | 1 | M1 tooling | [F1 Project setup and tooling](features/phase-1/F01-project-setup.md) | – | in progress (repo, hooks, Claude Code set up; M1 tooling not yet) | C5, C8 |
 | 2 | M2 schema and RLS | [F2 Data and security core](features/phase-1/F02-data-security-core.md) | F1 | not started | C3, C5, G13, G18 |
-| 3 | M3 auth | [F3 Auth and access](features/phase-1/F03-auth-access.md) | F2 | in progress (rules and Supabase connection; plan steps 2 and 3) | C9, G20, G24 |
-| 4 | M3 + M4 + M6 | [F4 Settings](features/phase-1/F04-settings.md) (branches in M3, document types in M4, courses in M6) | F3 | not started | G8 |
+| 3 | M3 auth | [F3 Auth and access](features/phase-1/F03-auth-access.md) | F2 | built, waiting for review (sign-in, user management, branch switcher, audit events) | G28, C9, G20, G24, G25 |
+| 4 | M3 + M4 + M6 | [F4 Settings](features/phase-1/F04-settings.md) (branches in M3, document types in M4, courses in M6) | F3 | in progress (branches page built) | G8 |
 | 5 | M4 profile and uploads | [F5 Worker profile and documents](features/phase-1/F05-worker-profile.md) | F3, F4, F9 (scan stubbed until M8, see C1) | not started | C1, OQ-05, G1, G2, G12, G13, G17 |
 | 6 | M5 stages and date rules | [F6 Recruitment pipeline](features/phase-1/F06-recruitment-pipeline.md) | F5 | not started | OQ-04, C4, G3, G5, G6, G7 |
 | 7 | M6 records | [F7 Induction, training, shadowing, competency](features/phase-1/F07-training-records.md) | F4, F5 | not started | G8, G9, G10 |

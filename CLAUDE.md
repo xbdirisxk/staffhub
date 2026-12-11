@@ -90,7 +90,8 @@ Keep this list accurate. Node 22 or newer (`.nvmrc` says 26).
 - `npx prisma generate` — rebuilds the typed database client in `src/generated/` (`npm install` runs it).
 - `npm run format` — Prettier rewrites the code. `npm run format:check` only reports.
 - `npm run build` — production build. Run it before a pull request: some mistakes (a wrong CSS import) only show here.
-- `npm run test:e2e` — not set up yet (Playwright, rest of M1).
+- `npm run supabase:local` — starts the Supabase copy on this computer (Docker must be running), with its emails kept in a local inbox. `npx supabase stop` ends it.
+- `npm run test:e2e` — Playwright browser tests (`tests/e2e/`). They start the app on port 3100 against the local Supabase copy only, never the real project. Run `npm run supabase:local` first.
 
 ## Docs rules
 - Every feature has `docs/features/phase-N/FNN-<name>.md` (copy `_TEMPLATE.md`). Update it in the same change as the code, including its status, **Code map** and **Impact if changed**.

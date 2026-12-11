@@ -63,6 +63,11 @@ Last reviewed: 2026-12-08 (OQ-11, C5, G18 answered)
 | G22 | Dedicated owner role for `audit_log` | F2 | Not built; add-only by grants and triggers, as CareHub | open |
 | G23 | How a soft delete is done under RLS | F2, F5 | Nothing soft-deleted from the app yet; decide before F5 | open |
 | G24 | Taking a person out of one branch while they keep another | F3 | Not built; an Admin deactivates the account instead | open |
+| G25 | What "edit a user" may change | F3 | Name only; an Admin may also add a branch. No email, role or branch removal | open |
+| G26 | Who reads sign-in events | F3 | Admins only (filed under no branch) | open |
+| G27 | An Admin with no branch chosen | F3, F5 | Admin chooses a branch in the top bar; Users and Branches work without one | open |
+| G28 | Limits on guessing a password or code; locking an account | F3, go-live | Supabase's limits only; tries are logged | **open, decide before real use** |
+| G29 | A Branch Manager learns whether an email is already a user | F3 | Accepted | open |
 | G20 | Safeguards around a 2FA reset | F3 | Sign the user's sessions out, write `MFA_RESET`; identity check and email to the user to confirm | open |
 
 ---
@@ -299,5 +304,20 @@ Every read rule hides rows where `deleted_at` is set. Postgres checks the read r
 ### G24 — Taking a person out of a branch
 An Admin can give a person another branch, but nothing yet takes one away while the person keeps their others: no role row can be changed or removed from the app. **Affects:** F3. **Default used:** not built; an Admin deactivates the whole account when a person must lose access. Ties in with G23 (how a soft delete is done). Raised 2026-12-10.
 
+### G25 — What "edit a user" may change
+The spec lists user management without saying which details can be changed afterwards. **Affects:** F3. **Default used:** a manager may correct a person's name; an Admin may also add the person to another branch. Nobody can change a person's email or role, or take a branch away (G24): the Admin deactivates the account and invites the person again. Raised 2026-12-11.
+
+### G26 — Who reads sign-in events
+`LOGIN`, `LOGIN_FAILED` and `MFA_ENROLLED` are about a person, not a branch. **Affects:** F3, the audit log screen. **Default used:** they are filed under no branch, so only Admins can read them. Should a Branch Manager see the sign-ins of their own staff? Raised 2026-12-11.
+
+### G27 — An Admin with no branch chosen
+An Admin has no branch of their own and there is no "all branches" view. **Affects:** F3, F5 and every branch screen. **Default used:** an Admin starts with no branch and chooses one from the list in the top bar; the Users and Branches pages work without one. Screens that need a branch (workers, from F5) must ask the Admin to choose first. Raised 2026-12-11.
+
+### G28 — Limits on guessing a password or a code
+The app signs people in from the server, so Supabase Auth's limits (per address) may count the server's address, not the visitor's. Either one person's wrong tries could slow sign-in for everyone, or a person who changes address is barely limited. Nothing locks an account after repeated wrong passwords or two-step codes; the tries are only logged (`LOGIN_FAILED`, capped at 20 an hour). **Affects:** F3, go-live. **Default used:** Supabase's limits only. **To decide before real staff use the system:** lock an account for a while after a number of wrong tries (how many, how long, who is told), and check how the hosted project counts its limits. Raised by `security-reviewer`, 2026-12-11.
+
+### G29 — A Branch Manager learns whether an email is a user
+Before an invitation is sent the app checks that the email has no account. A Branch Manager who types an email therefore learns whether that person is a StaffHub user, even in another branch (nothing else about them). **Affects:** F3. **Default used:** accepted, because the invitation could not be made unique otherwise. Raised by both reviewers, 2026-12-11.
+
 ### G20 — Safeguards around a 2FA reset
-After a reset only the password protects the account until the user sets up a new app, so someone with a phished password could set one up first. Should the manager check the person's identity outside the system before resetting, and should the user get an email telling them it happened? **Affects:** F3, support runbook. **Default:** the reset signs the user's sessions out and writes an `MFA_RESET` audit event; the identity check and the email wait for Zak's answer. Raised by the security review of the docs on 2026-12-05.
+After a reset only the password protects the account until the user sets up a new app, so someone with a phished password could set one up first. Should the manager check the person's identity outside the system before resetting, and should the user get an email telling them it happened? **Affects:** F3, support runbook. **Default:** the reset signs the user's sessions out (built 2026-12-11: `app.end_sessions_of`; a page already open stops within five minutes) and writes an `MFA_RESET` audit event; the identity check and the email wait for Zak's answer. Raised by the security review of the docs on 2026-12-05.

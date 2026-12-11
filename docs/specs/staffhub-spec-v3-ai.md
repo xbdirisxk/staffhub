@@ -69,7 +69,7 @@ Roles: `ADMIN`, `BRANCH_MANAGER`, `HR`. Store roles as data; implement checks on
 
 | Action key | ADMIN | BRANCH_MANAGER | HR |
 | --- | --- | --- | --- |
-| `branch.access` | all branches | assigned (one) | assigned (one or more) |
+| `branch.access` | all branches | assigned (one or more) | assigned (one or more) |
 | `branch.create` | ✓ | ✗ | ✗ |
 | `worker.read` / `worker.write` | ✓ | ✓ | ✓ |
 | `stage.complete` | ✓ | ✓ | ✓ |

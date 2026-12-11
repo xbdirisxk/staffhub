@@ -2,7 +2,7 @@
 
 | Phase | Status | Milestone(s) | Spec sections | Depends on | Used by |
 | --- | --- | --- | --- | --- | --- |
-| 1 | not started | M3 (branches), M4 (document types), M6 (courses) | §4, §5, §8, readable §7, §9 | F3 | F5, F7, F14, F15 |
+| 1 | in progress (branches: list, add, switch off and on. Not built: editing a branch's name, document types, courses) | M3 (branches), M4 (document types), M6 (courses) | §4, §5, §8, readable §7, §9 | F3 | F5, F7, F14, F15 |
 
 ## Purpose
 The small amount of configuration stored in the database: branches, document types and training courses. Everything else is a constant in code (ADR-017).
@@ -61,7 +61,14 @@ G8 mandatory training · gaps 1, 2, 3, 5 above.
 | RLS | branch-specific items invisible to other branches |
 
 ## Code map
-To fill in.
+| Path | What it is |
+| --- | --- |
+| `src/features/branches/schema.ts` | Zod schema for a branch (name, short code), with tests |
+| `src/features/branches/data.ts` | `listBranches()`: the branches the person may see, through `withUser()` |
+| `src/features/branches/actions/create-branch.ts`, `set-branch-active.ts` | Admin only (`can(person, "branch.create")`), checked again by the database |
+| `src/features/branches/components/branches-screen.tsx`, `hooks.ts` | The Branches page: list, add form, the switch with its "are you sure?" message |
+| `src/app/(app)/branches/page.tsx`, `src/app/api/branches/route.ts` | Route and data for the page |
+| `tests/e2e/branches.spec.ts` | Browser tests: add a branch; switching one off closes it to its staff and deletes nothing |
 
 ## Impact if changed
 `mandatory_for_gate2` feeds Gate 2 (F8). Expiry fields feed compliance status (F8) and renewals (F14). Courses feed F7 and the matrix (F15).
@@ -72,3 +79,4 @@ Adding a document type does not change any existing worker's status until Gate 2
 ## Change log
 | Date | Change | PR |
 | --- | --- | --- |
+| 2026-12-11 | Branches page: list, add, switch off and on | `feat/auth-sign-in` |
