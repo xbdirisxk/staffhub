@@ -36,3 +36,9 @@ The guide points at the existing checklists (`.claude/agents/db-rls-reviewer.md`
 - The PR that adds or changes the workflow file itself may fail to run: the action checks that the workflow matches the copy on `main` before it gets its GitHub token. It works from the next PR after merging.
 - The review sees the PR's code and docs. Text in a PR is treated as material to review, not as instructions, but the bot is an AI and can miss things or be wrong. Treat findings as advice and check them.
 - Never put real personal data in a PR: the diff is sent to Claude for review.
+
+## When the review fails
+The action hides Claude's own output because the repository is public. When a review fails, the step "Explain why the review failed" pulls out only the error message and posts it on the PR as "Claude review could not run", with what to do. The usual causes:
+- **Token problem** (authentication, invalid key, please log in): run `claude setup-token` again and paste the whole token (it starts `sk-ant-oat01-`) into the `CLAUDE_CODE_OAUTH_TOKEN` secret, then re-run the workflow.
+- **Usage limit reached**: wait and re-run.
+- **No reason given, stopped within a second**: also usually the token. If a fresh token does not help, it may be a known problem with subscription tokens in the action ([claude-code-action#1281](https://github.com/anthropics/claude-code-action/issues/1281)).
