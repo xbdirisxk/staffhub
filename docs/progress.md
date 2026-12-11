@@ -51,3 +51,14 @@ Newest first. One entry per session.
 - **Next:**
 - **Open questions / blockers:**
 - **Reviews run:** architect / db-rls-reviewer / security-reviewer
+
+## 2026-12-11 — Auth steps 5 to 7: screens, user management, branches, audit events
+- **Done (on `feat/auth-sign-in`):**
+  - Step 5: sign-in, two-step, invitation and password reset screens, copied from CareHub and renamed.
+  - Step 6: `can()` (`src/lib/permissions.ts`), user management (invite, resend, deactivate, reactivate, reset two-step, edit), the Users pages, a Branches page for Admins (list, add, switch off and on), the app shell with its side menu.
+  - Step 7: branch switcher with a signed cookie, sign-in audit events, Playwright browser tests (13) against the local Supabase copy.
+  - Second migration `auth_events`: `staff_email_exists`, `mark_invite_resent`, `record_sign_in_event`, `record_failed_sign_in`, `end_sessions_of`.
+  - Both reviewers ran. Fixed from their findings: a sign-in entry can only be written by a fully signed-in, active person; failed sign-ins are capped per kind with a lock; a two-step reset signs the person out everywhere; the audit entry and the Supabase change succeed or fail together; invitations need `INVITE_EMAIL_DOMAINS` on a deployment; a half-finished setup repairs itself at the next sign-in.
+- **Checks:** lint, typecheck, 209 unit tests, both database test files (local), 13 browser tests, build, `npm audit` (0 found).
+- **Next:** Zak reviews the pull request; sets `BRANCH_COOKIE_SECRET` and `INVITE_EMAIL_DOMAINS`; makes the first Admin (`maintainer-guide/first-admin.md`); tries F3 scenarios 1 to 3 in the browser. Then the rest of M1 (CI for the tests, Sentry).
+- **Open questions:** G28 (limits on guessing a password or code: decide before real staff use the system), G20, G24 to G27, G29. Not fixed, listed in `later-improvements.md`: the audit log's address after the move off Vercel, CSP and HSTS, previews sharing the real database.

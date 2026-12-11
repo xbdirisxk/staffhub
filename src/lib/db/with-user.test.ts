@@ -3,7 +3,7 @@ import { describe, expect, test, vi } from "vitest";
 // client.ts opens a database connection. The tests never need one.
 vi.mock("./client", () => ({ getAppClient: vi.fn() }));
 
-import { runAsUser, type UserContext } from "./with-user";
+import { runAsNobody, runAsUser, type UserContext } from "./with-user";
 
 const USER_ID = "00000000-0000-4000-8000-000000000001";
 const BRANCH_ID = "00000000-0000-4000-8000-000000000101";
@@ -154,5 +154,27 @@ describe("runAsUser", () => {
       ),
     ).rejects.toThrow("withUser was given a branch id that is not an id");
     expect(fake.countTransactions()).toBe(0);
+  });
+});
+
+describe("runAsNobody", () => {
+  test("tells the database there is no person and no branch", async () => {
+    const fake = createFakeClient();
+
+    await runAsNobody(fake.client, "203.0.113.7", async () => null);
+
+    const [claims, branchId, clientIp] = fake.statements[0].values;
+    expect(JSON.parse(claims as string)).toEqual({ role: "authenticated" });
+    expect(branchId).toBe("");
+    expect(clientIp).toBe("203.0.113.7");
+    expect(fake.statements[1].sql).toContain("set local role authenticated");
+  });
+
+  test("leaves out an address that is not a real IP address", async () => {
+    const fake = createFakeClient();
+
+    await runAsNobody(fake.client, "not an address", async () => null);
+
+    expect(fake.statements[0].values[2]).toBe("");
   });
 });

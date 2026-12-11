@@ -91,6 +91,14 @@ const prismaClientImport = {
     "Only src/lib/db/ may create a Prisma client. Use withUser() from @/lib/db/with-user (ADR-001).",
 };
 
+// withNoUser() runs a query with nobody signed in. It exists for one thing:
+// logging a wrong password. Nothing else may call it.
+const withNoUserCall = {
+  selector: "CallExpression[callee.name='withNoUser']",
+  message:
+    "withNoUser() is only for logging a wrong password, in src/features/auth/sign-in-events.ts. Use withUser().",
+};
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -114,6 +122,19 @@ const eslintConfig = defineConfig([
         ...adminFileLoadedAnotherWay,
         ...databaseRulesEverywhere,
         secretKeyRead,
+        withNoUserCall,
+      ],
+    },
+  },
+  {
+    // The one caller of withNoUser(). Every other rule stays on.
+    files: ["src/features/auth/sign-in-events.ts"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        ...adminFileLoadedAnotherWay,
+        ...databaseRulesEverywhere,
+        secretKeyRead,
       ],
     },
   },
@@ -130,6 +151,7 @@ const eslintConfig = defineConfig([
         "error",
         ...databaseRulesEverywhere,
         secretKeyRead,
+        withNoUserCall,
       ],
     },
   },
@@ -150,6 +172,16 @@ const eslintConfig = defineConfig([
       ],
     },
   },
+  {
+    // The browser tests prepare made-up data in the local Supabase copy, as
+    // the database owner and with the local keys. They refuse to run against
+    // any other address (tests/e2e/support/local-supabase.ts).
+    files: ["tests/e2e/**", "playwright.config.ts"],
+    rules: {
+      "no-restricted-imports": "off",
+      "no-restricted-syntax": "off",
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:
@@ -159,6 +191,9 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Written by "prisma generate".
     "src/generated/**",
+    // Written by Playwright.
+    "test-results/**",
+    "playwright-report/**",
   ]),
 ]);
 

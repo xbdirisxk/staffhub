@@ -32,6 +32,20 @@ All `set_config` calls are transaction-local (`true`) so nothing leaks between p
 | `app.has_any_role(u uuid)` | person `u` holds a role row; used so an inviter's sight of an invitee ends once they have a role |
 | `app.has_role(r text[])` | user has one of the roles |
 
+Functions the app calls instead of writing to a table (`security definer`, each checks who is asking):
+| Function | What it does | Who may |
+| --- | --- | --- |
+| `app.complete_my_setup()` | Marks the caller's own account `ACTIVE` after their first two-step setup | the person themselves |
+| `app.list_users()` | The users the caller may see, with role, branches, two-step state and last sign-in | Admin: all; Branch Manager: their branches |
+| `app.record_audit_event(...)` | Writes a user-management event (`USER_INVITED`, `MFA_RESET` …) | Admin; a Branch Manager for a person and branch they manage |
+| `app.staff_email_exists(text)` | Whether an email already has an account, before an invitation is sent | Admin, Branch Manager (others always get "no") |
+| `app.mark_invite_resent(uuid)` | Restarts the invitation clock of an invited person | whoever may manage that person |
+| `app.record_sign_in_event(text)` | Writes `LOGIN`, `LOGIN_FAILED` (wrong code) or `MFA_ENROLLED` about the caller | `LOGIN`: an active person at `aal2`. `MFA_ENROLLED`: the same, with a verified app. `LOGIN_FAILED`: a person who has typed their password and is not deactivated |
+| `app.record_failed_sign_in(text)` | Writes `LOGIN_FAILED` for a wrong password. Called with nobody signed in (`withNoUser()`); stores nothing for an unknown email and never the email itself. Refused inside a signed-in session | the app, before sign-in |
+| `app.end_sessions_of(uuid)` | Deletes a person's Supabase sessions, so every browser of theirs is signed out. Used by a two-step reset | whoever may manage that person |
+
+Failed sign-ins are capped at 20 an hour for one account, wrong passwords and wrong codes counted separately; the 20th is followed by one `LOGIN_FAILED_LIMIT` entry. `app.log_failed_sign_in` does the counting and can be run by nobody directly.
+
 Every helper also checks `aal2` in the claims, that the person has a `staff_user` row and that the account is active (G18, answered: yes, as CareHub).
 
 ## Standard branch policy
