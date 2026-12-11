@@ -27,7 +27,7 @@ export async function getUserContext(
 // The address the request came from, for the audit log. The host (Vercel)
 // writes it into this header, with the visitor's own address first.
 // withUser() drops anything that is not a real address.
-async function readClientIp(): Promise<string | null> {
+export async function readClientIp(): Promise<string | null> {
   const headerList = await headers();
   const forwardedFor = headerList.get("x-forwarded-for");
   if (!forwardedFor) {

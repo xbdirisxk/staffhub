@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 
 import { GENERAL_ERROR, signInErrorMessage } from "../error-messages";
 import { signInSchema } from "../schema";
+import { logWrongPassword } from "../sign-in-events";
 
 /**
  * Step 1 of signing in: checks the email and password.
@@ -27,6 +28,9 @@ export const signIn = createAction(
       password,
     });
     if (error) {
+      if (error.code === "invalid_credentials") {
+        await logWrongPassword(email);
+      }
       throw new ActionError(signInErrorMessage(error.code));
     }
 

@@ -1,38 +1,20 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { toast } from "sonner";
-
-import { Button } from "@/components/ui/button";
-import { useSignedInUser, useSignOut } from "@/features/auth/hooks";
+import { useSignedInUser } from "@/features/auth/hooks";
 import { ROLE_NAMES } from "@/features/users/roles";
 
+import { PageContent, PageHead } from "./page-content";
+import { PageMessage } from "./page-message";
+import { TopBar } from "./top-bar";
+
 // The page people land on after signing in. It is a placeholder until the
-// dashboard is built: it says who is signed in, with which role and branches,
-// and lets them sign out.
+// dashboard is built: it says who is signed in, with which role and branches.
 export function HomeScreen() {
-  const router = useRouter();
   const user = useSignedInUser();
-  const signOut = useSignOut();
-
-  async function onSignOut() {
-    const result = await signOut.mutateAsync();
-
-    if (!result.ok) {
-      toast.error(result.error);
-      return;
-    }
-
-    router.push(result.data.next);
-  }
 
   // Three states: still loading, failed, or loaded.
-  let greeting = "Loading…";
+  let greeting = "";
   let detail = "";
-  if (user.isError) {
-    greeting = "Could not load your account";
-    detail = "Check your connection and reload the page.";
-  }
   if (user.data) {
     greeting = `Signed in as ${user.data.name || user.data.email}`;
 
@@ -50,20 +32,30 @@ export function HomeScreen() {
   }
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-2 bg-muted px-4 text-center">
-      <h1 className="text-xl font-semibold tracking-tight">
-        Primeway StaffHub
-      </h1>
-      <p>{greeting}</p>
-      {detail ? <p className="text-muted-foreground">{detail}</p> : null}
-      <Button
-        variant="outline"
-        className="mt-4"
-        disabled={signOut.isPending}
-        onClick={onSignOut}
-      >
-        {signOut.isPending ? "Signing out" : "Sign out"}
-      </Button>
-    </main>
+    <>
+      <TopBar crumbs={[{ label: "Home" }]} />
+
+      <PageContent>
+        {user.isPending ? (
+          <PageMessage title="Loading your account…" loading />
+        ) : null}
+
+        {user.isError ? (
+          <PageMessage title="Your account could not be loaded">
+            Check your connection, then reload the page.
+          </PageMessage>
+        ) : null}
+
+        {user.data ? (
+          <>
+            <PageHead title="Primeway StaffHub" sub={greeting} />
+            <p className="text-muted-foreground">{detail}</p>
+            <p className="text-muted-foreground">
+              The dashboard and the staff records are not built yet.
+            </p>
+          </>
+        ) : null}
+      </PageContent>
+    </>
   );
 }

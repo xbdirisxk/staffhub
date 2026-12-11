@@ -1,6 +1,7 @@
 "use server";
 
 import { createAction } from "@/lib/actions/create-action";
+import { forgetCurrentBranch } from "@/features/branches/current-branch";
 import { createClient } from "@/lib/supabase/server";
 
 import { noInputSchema } from "../schema";
@@ -17,6 +18,9 @@ export const signOut = createAction(noInputSchema, async () => {
   const supabase = await createClient();
 
   await supabase.auth.signOut({ scope: "local" });
+
+  // The next person to use this browser starts with no branch chosen.
+  await forgetCurrentBranch();
 
   return { next: "/sign-in" };
 });

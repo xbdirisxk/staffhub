@@ -170,10 +170,10 @@ export async function removeAuthenticatorApps(userId: string): Promise<void> {
   }
 }
 
-// TBC: G20 — ADR-025 also lists "sign out a user's sessions" after a
-// two-step reset. Supabase's admin sign-out needs the person's own session
-// token, not their id, so how to do it is decided with the user-management
-// actions.
+// Signing a person out everywhere after a two-step reset is not done here:
+// Supabase's admin sign-out needs the person's own session token, not their
+// id. The database function app.end_sessions_of does it instead, called by
+// the reset-two-step action.
 
 function describeCode(error: { code?: string }): string {
   return error.code ?? "no error code";

@@ -13,6 +13,7 @@ import {
   SESSION_ENDED_ERROR,
 } from "../error-messages";
 import { twoStepSetupSchema } from "../schema";
+import { logSignInEvent } from "../sign-in-events";
 import { getUserContext } from "../user-context";
 
 /**
@@ -62,7 +63,9 @@ export const finishTwoStepSetup = createAction(
     try {
       await withUser(
         context,
-        (tx) => tx.$queryRaw`select app.complete_my_setup()`,
+        // The function gives nothing back. "::text" turns that nothing into
+        // text, which Prisma can read.
+        (tx) => tx.$queryRaw`select app.complete_my_setup()::text`,
       );
     } catch (setupError) {
       let errorName = "unknown";
@@ -72,6 +75,8 @@ export const finishTwoStepSetup = createAction(
       console.error(`Could not finish the account setup: ${errorName}`);
       throw new ActionError(GENERAL_ERROR);
     }
+
+    await logSignInEvent(fullySignedInUser, "MFA_ENROLLED");
 
     await supabase.auth.signOut({ scope: "local" });
 

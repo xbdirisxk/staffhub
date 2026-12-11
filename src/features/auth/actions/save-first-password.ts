@@ -30,6 +30,14 @@ export const saveFirstPassword = createAction(
       );
     }
 
+    // Only a person who came from the link in their email may set a password
+    // without typing the current one.
+    if (user.emailLinkOpenedAt === null) {
+      throw new ActionError(
+        "Open the link in your invitation email again to choose a password.",
+      );
+    }
+
     const supabase = await createClient();
 
     const { data: factors, error: factorsError } =
