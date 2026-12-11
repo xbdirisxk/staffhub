@@ -91,6 +91,24 @@ end
 $$;
 
 -- ---------------------------------------------------------------------------
+-- Set aside whatever is already in the database, so the checks below count
+-- only the made-up rows. Every existing user, branch and role is marked as
+-- deleted, which hides it from every access rule. The triggers are switched
+-- off for that moment, or the "last Admin" guard would refuse and the audit
+-- log would fill with entries. The rollback at the end undoes all of it.
+-- ---------------------------------------------------------------------------
+
+alter table public.staff_user disable trigger user;
+alter table public.branch disable trigger user;
+alter table public.user_branch_role disable trigger user;
+update public.user_branch_role set deleted_at = now() where deleted_at is null;
+update public.staff_user set deleted_at = now() where deleted_at is null;
+update public.branch set deleted_at = now() where deleted_at is null;
+alter table public.staff_user enable trigger user;
+alter table public.branch enable trigger user;
+alter table public.user_branch_role enable trigger user;
+
+-- ---------------------------------------------------------------------------
 -- Made-up data: two branches and the people in them.
 -- It is added as the database owner, which the access rules do not apply to.
 --   ...001 Admin            ...002 Manager of A     ...003 HR in A

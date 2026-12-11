@@ -31,8 +31,16 @@ export type UserContext = {
 export type TransactionRunner = {
   $transaction<TResult>(
     run: (tx: Prisma.TransactionClient) => Promise<TResult>,
+    options?: { maxWait?: number; timeout?: number },
   ): Promise<TResult>;
 };
+
+// How long a transaction may wait to start, and how long it may run, in
+// milliseconds. Prisma's own limit is 5 seconds, which is too tight for the
+// user-management actions: they ask Supabase Auth to send an email or change
+// a sign-in inside the transaction, so that the change and its audit entry
+// succeed or fail together.
+const TRANSACTION_TIMES = { maxWait: 5_000, timeout: 15_000 };
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -71,16 +79,58 @@ export async function runAsUser<TResult>(
     role: "authenticated",
     aal: context.passedTwoStep ? "aal2" : "aal1",
   });
-  const branchId = context.branchId ?? "";
+
+  return runWithClaims(
+    client,
+    claims,
+    context.branchId ?? "",
+    context.clientIp,
+    run,
+  );
+}
+
+/**
+ * Runs database queries when nobody is signed in.
+ *
+ * The database is told that there is no person, so every access rule says no
+ * and no table can be read or changed. Its one use is the function that logs
+ * a wrong password (app.record_failed_sign_in), which is written to be
+ * called this way. Do not use it for anything else.
+ */
+export function withNoUser<TResult>(
+  clientIp: string | null,
+  run: (tx: Prisma.TransactionClient) => Promise<TResult>,
+): Promise<TResult> {
+  return runAsNobody(getAppClient(), clientIp, run);
+}
+
+// The same, with the database client passed in so it can be tested.
+export function runAsNobody<TResult>(
+  client: TransactionRunner,
+  clientIp: string | null,
+  run: (tx: Prisma.TransactionClient) => Promise<TResult>,
+): Promise<TResult> {
+  // No "sub" (the person's id) and no "aal": nobody, signed in at no level.
+  const claims = JSON.stringify({ role: "authenticated" });
+  return runWithClaims(client, claims, "", clientIp, run);
+}
+
+async function runWithClaims<TResult>(
+  client: TransactionRunner,
+  claims: string,
+  branchId: string,
+  givenClientIp: string | null,
+  run: (tx: Prisma.TransactionClient) => Promise<TResult>,
+): Promise<TResult> {
   // An address that is not a real IP address is left out, not trusted.
   let clientIp = "";
   // An address with "%" (a network zone) is one the database cannot store.
   if (
-    context.clientIp !== null &&
-    isIP(context.clientIp) !== 0 &&
-    !context.clientIp.includes("%")
+    givenClientIp !== null &&
+    isIP(givenClientIp) !== 0 &&
+    !givenClientIp.includes("%")
   ) {
-    clientIp = context.clientIp;
+    clientIp = givenClientIp;
   }
 
   return client.$transaction(async (tx) => {
@@ -97,5 +147,5 @@ export async function runAsUser<TResult>(
     await tx.$executeRaw`set local role authenticated`;
 
     return run(tx);
-  });
+  }, TRANSACTION_TIMES);
 }
