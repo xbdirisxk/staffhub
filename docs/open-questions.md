@@ -10,7 +10,7 @@ Everything that is not decided yet lives here, in one place. Nothing in this fil
 
 Status values: `open` · `answered` · `superseded`
 
-Last reviewed: 2026-12-05 (OQ-06, G14, G19 answered; G15 partly)
+Last reviewed: 2026-12-08 (OQ-11, C5, G18 answered)
 
 ## Summary
 
@@ -26,14 +26,14 @@ Last reviewed: 2026-12-05 (OQ-06, G14, G19 answered; G15 partly)
 | OQ-08 | CQC steps for transfers | F12 | Review flag only | open |
 | OQ-09 | Phase 2 migration scope | F22 | — (Phase 2) | open |
 | OQ-10 | File backup retention and frequency | F9 | Weekly, keep last 4 | open |
-| OQ-11 | Absolute session length | F3 | 12 hours | open |
+| OQ-11 | Absolute session length | F3 | 12 hours | answered |
 | OQ-12 | Is a tick box enough; dropdown wording; e-signature acceptability | F10, F11, F27 | Build tick box + dropdown as specified; labels marked TBC | open |
 | OQ-13 | Who may soft-delete a signed document | F11 | Admin only | answered |
 | C1 | F5 depends on F9, but uploads come before the worker | F5, F9 | Build F5 with a stubbed scan; F9 replaces the stub | open |
 | C2 | Application form needs the agreement, but F11 comes after F10 | F10, F11 | Application declaration built in F10 | open |
 | C3 | Transfers must change insert-only rows | F2, F11, F12 | Not built until decided | open |
 | C4 | What "Agree online" means for the contract | F10, F11, F6 | Stage 10 completes only from an approved paper contract | open |
-| C5 | Where migrations live (Prisma vs Supabase CLI) | F1, F2 | Decide as an ADR before M2 | open |
+| C5 | Where migrations live (Prisma vs Supabase CLI) | F1, F2 | Prisma migrate, with hand-written SQL inside its migration files | answered |
 | C6 | "Missing renewal" and Leaver are Phase 2 | F8 | Phase 1 Blocked = expired document or failed check | open |
 | C7 | OQ-13 listed open but already in the spec | — | Closed: Admin only | answered |
 | C8 | "Data stays in London" vs Sentry EU and email EU | F1, F10, F13 | Record in the DPIA | open |
@@ -54,11 +54,15 @@ Last reviewed: 2026-12-05 (OQ-06, G14, G19 answered; G15 partly)
 | G12 | Who changes employment status | F5 | Ask before F5 | open |
 | G13 | What can be soft-deleted in Phase 1, and undo | F2, F5 | `record.delete` for all roles; Admin fixes via support | open |
 | G14 | Who resets 2FA devices; the only Admin's device | F3 | Admin anyone; Branch Manager HR in own branch (ADR-027); only Admin's device: runbook | answered |
-| G15 | Multi-branch HR users: who assigns and removes | F3 | Admin only for extra branches; a Branch Manager may deactivate them (ADR-027) | open |
+| G15 | Multi-branch HR users: who assigns and removes | F3 | Admin only for extra branches; a Branch Manager may deactivate them (ADR-027) | answered (removing: G24) |
 | G16 | Who receives alerts and notifications | F10, F12 | All staff in the branch | open |
 | G17 | Employee number format and who sets it | F5 | Free text, optional | open |
-| G18 | Should RLS also check `aal2`? | F2 | Ask before M2 | open |
+| G18 | Should RLS also check `aal2`? | F2 | Yes, as in CareHub | answered |
 | G19 | Invite emails need the email provider (OQ-06) | F3 | Resend through Supabase Auth SMTP (ADR-028) | answered |
+| G21 | May a person hold two kinds of role? | F2, F3 | No: one kind of role per person | answered |
+| G22 | Dedicated owner role for `audit_log` | F2 | Not built; add-only by grants and triggers, as CareHub | open |
+| G23 | How a soft delete is done under RLS | F2, F5 | Nothing soft-deleted from the app yet; decide before F5 | open |
+| G24 | Taking a person out of one branch while they keep another | F3 | Not built; an Admin deactivates the account instead | open |
 | G20 | Safeguards around a 2FA reset | F3 | Sign the user's sessions out, write `MFA_RESET`; identity check and email to the user to confirm | open |
 
 ---
@@ -131,7 +135,7 @@ These come from spec section 16 and PROJECT-CONTEXT section 8.
 - **Question:** how long can a session last, however active?
 - **Source:** AI spec §13, §16.11. **Affects:** F3.
 - **Default meanwhile:** 12 hours.
-- **Answer:** —
+- **Answer (2026-12-08, Zak):** 12 hours, as the security review recommended. Set as the session time-box in `supabase/config.toml` (`[auth.sessions] timebox`). It is the same length as the idle limit (ADR-026), so the idle limit rarely acts first.
 
 ### OQ-12 — Online agreement and e-signatures
 - **Question:** (a) is a tick box enough for application declarations and policy acknowledgements (Primeway's employment adviser to confirm)? (b) what are the dropdown labels? (c) is a simple electronic signature acceptable for contracts (Phase 3)?
@@ -179,7 +183,7 @@ Found on 2026-12-01 when the project context, both specs, the prototype and the 
 - **What disagrees:** the AI spec §7 says "Prisma migrate with hand-written SQL". `CLAUDE.md` places SQL migrations in `supabase/`, and the Supabase CLI is installed.
 - **Affects:** F1, F2, maintainer guide.
 - **Default meanwhile:** none. Decide as an ADR in the architecture session, before M2.
-- **Answer:** —
+- **Answer (2026-12-06, Zak; recorded 2026-12-08):** Prisma. Migrations live in `prisma/migrations/` and are run with Prisma migrate. RLS policies, helper functions, grants and triggers are hand-written SQL inside those migration files (`npx prisma migrate dev --create-only`, then edit). The `supabase/` folder keeps only `config.toml` and the email templates.
 
 ### C6 — Blocked and Leaver depend on Phase 2 features
 - **What disagrees:** compliance status says a "missing renewal" makes a worker Blocked, and Leaver is a status. Renewals (F14) and leavers (F17) are Phase 2.
@@ -266,6 +270,7 @@ Only an Admin resets lost devices. May a Branch Manager do it for their own bran
 ### G15 — HR users in several branches
 Who assigns an HR user to a second branch? Can one branch's manager remove them from another? **Affects:** F3. **Default:** only an Admin changes a user's branches outside the manager's own branch.
 **Partly answered (2026-12-05, Zak):** the Branch Manager of branch A may deactivate an HR user who also works in branch B; the account is then off in every branch (ADR-027). Who adds a second branch is still open.
+**Answer (2026-12-10, Zak):** only an Admin gives an HR user another branch. The same goes for a Branch Manager, who may now manage more than one branch (ADR-027, amended). Taking a person out of a branch is G24.
 
 ### G16 — Who gets alerts
 Do locked-link, pending-review and infected-file alerts go to every staff user in the branch, or certain roles? **Affects:** F10, F12. **Default:** `notification.user_id = null` (all branch staff).
@@ -275,10 +280,24 @@ No format, and nothing says who sets it or whether it must be unique. **Affects:
 
 ### G18 — `aal2` in RLS
 Should RLS policies also require two-step sign-in (`aal2` in the JWT claims), as a second layer behind the server check? CareHub does this. **Affects:** F2. **Ask before:** M2.
+**Answer (2026-12-08, Zak):** yes, as in CareHub ("keep things as they are in CareHub"). The RLS helper functions give nothing unless the token says `aal2`, the person has a `staff_user` row and the account is active.
 
 ### G19 — Invite emails depend on OQ-06
 M3 (auth) sends invitation emails, so the email provider question blocks auth too, not only links. **Affects:** F3. **Default:** use the development mail catcher until OQ-06 is answered.
 **Answer (2026-12-05):** OQ-06 is answered (Resend, ADR-028).
+
+### G21 — One kind of role per person
+May one person be HR in one branch and a Branch Manager (or an Admin) as well? ADR-027 gives a person "a role" and says only HR and Admin may hold more than one branch, but does not rule out a mix. **Affects:** F2, F3. **Default used:** no. The database refuses a second kind of role for the same person (`app.guard_one_kind_of_role`). Raised 2026-12-08 while writing the auth migration.
+**Answer (2026-12-10, Zak):** yes, one kind of role per person. An HR user or a Branch Manager may hold that one role in several branches.
+
+### G22 — Owner of the audit log
+`audit-and-soft-delete.md` says `audit_log` is owned by a dedicated role. On Supabase the migration runs as `postgres`, which owns every table. **Affects:** F2. **Default used:** as CareHub: no update, delete or truncate right for anyone, and triggers that refuse all three even for the owner. A dedicated owner role is not built. Raised 2026-12-08.
+
+### G23 — How a soft delete is done under RLS
+Every read rule hides rows where `deleted_at` is set. Postgres checks the read rule on the row as it becomes, so a plain `update … set deleted_at = now()` from the app is refused. **Affects:** F2, F5 and every later table. **Default used:** nothing can be soft-deleted from the app yet (no right to set `deleted_at`). Suggested: one `security definer` function per kind of row that checks permission and marks the row. Decide before F5. Raised by `db-rls-reviewer`, 2026-12-08.
+
+### G24 — Taking a person out of a branch
+An Admin can give a person another branch, but nothing yet takes one away while the person keeps their others: no role row can be changed or removed from the app. **Affects:** F3. **Default used:** not built; an Admin deactivates the whole account when a person must lose access. Ties in with G23 (how a soft delete is done). Raised 2026-12-10.
 
 ### G20 — Safeguards around a 2FA reset
 After a reset only the password protects the account until the user sets up a new app, so someone with a phished password could set one up first. Should the manager check the person's identity outside the system before resetting, and should the user get an email telling them it happened? **Affects:** F3, support runbook. **Default:** the reset signs the user's sessions out and writes an `MFA_RESET` audit event; the identity check and the email wait for Zak's answer. Raised by the security review of the docs on 2026-12-05.

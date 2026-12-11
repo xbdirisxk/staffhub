@@ -79,7 +79,7 @@ Roles: `ADMIN`, `BRANCH_MANAGER`, `HR`. Store roles as data; implement checks on
 | `agreement.record` (record paper signature) | ✓ | ✓ | ✓ |
 | `review.decide` (approve/reject uploads) | ✓ | ✓ | ✓ |
 | `sensitive.read` (health, DBS, equal-opps aggregate) | ✓ | ✓ | ✓ |
-| `user.manage` | all users except themselves | HR in own branch only (ADR-027) | ✗ |
+| `user.manage` | all users except themselves | HR in the branches they manage only (ADR-027) | ✗ |
 | `worker.transfer` | ✓ | ✗ | ✗ |
 | `settings.manage` (courses, document types) | ✓ | ✗ | ✗ |
 | `worker.history.read` | ✓ | ✓ | ✓ |
@@ -307,7 +307,7 @@ pg-boss in the same Postgres; singleton scheduling. The worker holds the service
 
 ## 13. Auth and session security
 
-- Invite-only accounts. Admin invites anyone; a Branch Manager invites HR into their own branch (ADR-027). No public sign-up (disable in Supabase).
+- Invite-only accounts. Admin invites anyone; a Branch Manager invites HR into a branch they manage (ADR-027; a Branch Manager may manage several branches, only Admin assigns extra branches, one kind of role per person: amended 2026-12-10). A branch with `active = false` gives its HR users and Branch Managers no access; Admin switches it back on. No public sign-up (disable in Supabase).
 - Password: min 12 chars, breached-password check if available.
 - TOTP MFA enrolment forced on first login; every protected route requires `aal2`.
 - Idle timeout 12 h (`IDLE_TIMEOUT_MINUTES`; amended 2026-12-05, ADR-026), absolute session 12 h (TBC).

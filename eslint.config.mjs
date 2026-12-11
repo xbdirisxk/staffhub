@@ -36,10 +36,59 @@ const adminFileLoadedAnotherWay = [
   },
 ];
 
+// Other ways round withUser(): loading the client without "import", reading
+// the connection strings, and raw SQL built from a string.
+const databaseRulesEverywhere = [
+  {
+    selector: "ImportExpression[source.value=/db.client|generated.prisma/]",
+    message: "Use withUser() from @/lib/db/with-user (ADR-001).",
+  },
+  {
+    selector:
+      "CallExpression[callee.name='require'][arguments.0.value=/db.client|generated.prisma/]",
+    message: "Use withUser() from @/lib/db/with-user (ADR-001).",
+  },
+  {
+    selector: "MemberExpression[property.name=/^(DATABASE_URL|DIRECT_URL)$/]",
+    message:
+      "Only src/lib/db/client.ts and prisma.config.ts may read the database connection strings (ADR-001).",
+  },
+  {
+    selector:
+      "MemberExpression[property.name=/^\\$(queryRawUnsafe|executeRawUnsafe)$/]",
+    message:
+      "Raw SQL built from a string can be injected. Use the tagged form: tx.$queryRaw`...`.",
+  },
+];
+
 const secretKeyRead = {
   selector: "MemberExpression[property.name='SUPABASE_SECRET_KEY']",
   message:
     "Only src/lib/supabase/admin.ts may read SUPABASE_SECRET_KEY (ADR-025).",
+};
+
+// The database client (ADR-001). A query made with it directly would skip
+// "who is asking?", so only withUser() may import it. Everything else goes
+// through withUser().
+const databaseClientImport = {
+  group: [
+    "**/db/client",
+    "**/db/client.*",
+    "./client",
+    "./client.*",
+    // The Postgres driver itself: a second way to open a connection.
+    "pg",
+    "pg-*",
+  ],
+  message:
+    "Only src/lib/db/with-user.ts may import the database client. Use withUser() from @/lib/db/with-user (ADR-001).",
+};
+const prismaClientImport = {
+  group: ["**/generated/prisma/**", "@prisma/client", "@prisma/adapter-pg"],
+  // Types are safe: they cannot run a query.
+  allowTypeImports: true,
+  message:
+    "Only src/lib/db/ may create a Prisma client. Use withUser() from @/lib/db/with-user (ADR-001).",
 };
 
 const eslintConfig = defineConfig([
@@ -54,19 +103,51 @@ const eslintConfig = defineConfig([
       "src/lib/supabase/admin.test.ts",
     ],
     rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [adminFileImport, databaseClientImport, prismaClientImport],
+        },
+      ],
+      "no-restricted-syntax": [
+        "error",
+        ...adminFileLoadedAnotherWay,
+        ...databaseRulesEverywhere,
+        secretKeyRead,
+      ],
+    },
+  },
+  {
+    // The actions may import admin.ts, but still may not read the key itself,
+    // and they reach the database through withUser() like everything else.
+    files: ["src/features/users/actions/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { patterns: [databaseClientImport, prismaClientImport] },
+      ],
+      "no-restricted-syntax": [
+        "error",
+        ...databaseRulesEverywhere,
+        secretKeyRead,
+      ],
+    },
+  },
+  {
+    // The two files that make up withUser(). They may use the database
+    // client, but not admin.ts.
+    files: [
+      "src/lib/db/client.ts",
+      "src/lib/db/with-user.ts",
+      "prisma.config.ts",
+    ],
+    rules: {
       "no-restricted-imports": ["error", { patterns: [adminFileImport] }],
       "no-restricted-syntax": [
         "error",
         ...adminFileLoadedAnotherWay,
         secretKeyRead,
       ],
-    },
-  },
-  {
-    // The actions may import admin.ts, but still may not read the key itself.
-    files: ["src/features/users/actions/**"],
-    rules: {
-      "no-restricted-syntax": ["error", secretKeyRead],
     },
   },
   // Override default ignores of eslint-config-next.
@@ -76,6 +157,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Written by "prisma generate".
+    "src/generated/**",
   ]),
 ]);
 

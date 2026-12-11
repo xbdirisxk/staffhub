@@ -73,8 +73,8 @@ src/lib/supabase/       Supabase Auth clients (admin.ts: Auth admin calls only)
 src/lib/actions/        server action helpers
 src/lib/permissions.ts  can(), shared by every feature
 worker/             background service (pg-boss, ClamAV, backups)
-prisma/             Prisma schema
-supabase/           local config, SQL migrations (RLS, triggers, grants)
+prisma/             Prisma schema and migrations (RLS, triggers, grants as hand-written SQL)
+supabase/           Supabase config and email templates
 tests/              Playwright end-to-end tests
 docs/               see docs/README.md
 ```
@@ -85,6 +85,9 @@ Keep this list accurate. Node 22 or newer (`.nvmrc` says 26).
 - `npm run lint` — ESLint.
 - `npm run typecheck` — generates Next.js route types, then runs `tsc --noEmit`.
 - `npm test` — Vitest unit tests (`src/**/*.test.ts`), run once. `npm run test:watch` re-runs on save.
+- `npm run test:db` — runs the database access tests (`prisma/tests/`) against the database in `DIRECT_URL`, inside a transaction that is rolled back.
+- `npm run db:deploy` — applies new migrations in `prisma/migrations/`. Only after Zak has read the migration and said yes.
+- `npx prisma generate` — rebuilds the typed database client in `src/generated/` (`npm install` runs it).
 - `npm run format` — Prettier rewrites the code. `npm run format:check` only reports.
 - `npm run build` — production build. Run it before a pull request: some mistakes (a wrong CSS import) only show here.
 - `npm run test:e2e` — not set up yet (Playwright, rest of M1).

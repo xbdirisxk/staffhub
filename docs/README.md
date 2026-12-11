@@ -29,6 +29,7 @@ Everything someone needs to understand, build, test, run and support Primeway St
 | `open-questions.md` | Open items OQ, contradictions C, gaps G, each with the default used meanwhile | A question appears or is answered |
 | `changelog.md` | Changes to the spec, decisions and docs structure | A spec version, decision or answer lands |
 | `progress.md` | Session log: done, next, open questions | End of every session |
+| `later-improvements.md` | Things that work now but should be looked at again once the system is complete | A shortcut is taken, a risk is accepted for now, or one is dealt with |
 | `specs/` | Sources: AI spec, readable spec, project context, prototype, old design notes | New spec version only |
 | `domain/` | The business rules in plain words: roles, stages, date rules, gates, status, constants | A rule changes (with its code and tests) |
 | `architecture/` | How it fits together: overview, data model, access and RLS, audit, environments, code conventions, flows | Structure, tables, policies or flows change |

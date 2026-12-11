@@ -1,0 +1,124 @@
+// IMPORTANT: apply migrations with "prisma migrate deploy" only (npm run
+// db:deploy). Never "migrate dev" or "db push": this file leaves out the
+// rules, checks and partial indexes, and those commands would try to drop
+// them.
+//
+// Defaults are written as dbgenerated(...) so that Prisma leaves the column
+// out of an INSERT and the database fills it in. The app has the right to
+// set only a few named columns, and an INSERT that names any other column is
+// refused.
+//
+// The tables Prisma can read and write. Prisma only MIRRORS the tables here:
+// the access rules, helper functions, grants and triggers are hand-written
+// SQL in prisma/migrations/. A change to a table is made in a new migration
+// first, then copied here.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum StaffRole {
+  HR
+  BRANCH_MANAGER
+  ADMIN
+
+  @@map("staff_role")
+}
+
+enum StaffUserStatus {
+  INVITED
+  ACTIVE
+  DEACTIVATED
+
+  @@map("staff_user_status")
+}
+
+enum AuditActorType {
+  STAFF
+  APPLICANT_LINK
+  WORKER_JOB
+
+  @@map("audit_actor_type")
+}
+
+model StaffUser {
+  // The same id as the person's sign-in in Supabase Auth.
+  id               String          @id @db.Uuid
+  fullName         String          @map("full_name")
+  email            String
+  status           StaffUserStatus @default(dbgenerated("'INVITED'::staff_user_status"))
+  invitedBy        String?         @map("invited_by") @db.Uuid
+  invitedAt        DateTime        @default(dbgenerated("now()")) @map("invited_at") @db.Timestamptz
+  setupCompletedAt DateTime?       @map("setup_completed_at") @db.Timestamptz
+  createdAt        DateTime        @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz
+  createdBy        String?         @map("created_by") @db.Uuid
+  updatedAt        DateTime        @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz
+  updatedBy        String?         @map("updated_by") @db.Uuid
+  deletedAt        DateTime?       @map("deleted_at") @db.Timestamptz
+  deletedBy        String?         @map("deleted_by") @db.Uuid
+
+  roles UserBranchRole[]
+
+  @@map("staff_user")
+}
+
+model Branch {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String
+  code      String
+  active    Boolean   @default(dbgenerated("true"))
+  createdAt DateTime  @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz
+  createdBy String?   @map("created_by") @db.Uuid
+  updatedAt DateTime  @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz
+  updatedBy String?   @map("updated_by") @db.Uuid
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+  deletedBy String?   @map("deleted_by") @db.Uuid
+
+  roles UserBranchRole[]
+
+  @@map("branch")
+}
+
+model UserBranchRole {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  // Empty for an Admin, who works across every branch.
+  branchId  String?   @map("branch_id") @db.Uuid
+  role      StaffRole
+  createdAt DateTime  @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz
+  createdBy String?   @map("created_by") @db.Uuid
+  updatedAt DateTime  @default(dbgenerated("now()")) @map("updated_at") @db.Timestamptz
+  updatedBy String?   @map("updated_by") @db.Uuid
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+  deletedBy String?   @map("deleted_by") @db.Uuid
+
+  user   StaffUser @relation(fields: [userId], references: [id])
+  branch Branch?   @relation(fields: [branchId], references: [id])
+
+  @@index([branchId])
+  @@map("user_branch_role")
+}
+
+// Rows are only ever added, and only by the database itself.
+model AuditLog {
+  id          BigInt         @id @default(autoincrement())
+  at          DateTime       @default(dbgenerated("now()")) @db.Timestamptz
+  actorUserId String?        @map("actor_user_id") @db.Uuid
+  actorType   AuditActorType @default(dbgenerated("'STAFF'::audit_actor_type")) @map("actor_type")
+  branchId    String?        @map("branch_id") @db.Uuid
+  ip          String?        @db.Inet
+  action      String
+  tableName   String?        @map("table_name")
+  rowId       String?        @map("row_id") @db.Uuid
+  old         Json?
+  new         Json?
+
+  @@index([branchId, at(sort: Desc)])
+  @@index([tableName, rowId])
+  @@map("audit_log")
+}

@@ -9,7 +9,15 @@ Names only. Never write a value here, in chat, in a commit or in a screenshot. V
 | `SUPABASE_SECRET_KEY` | web, read only in `src/lib/supabase/admin.ts` (ADR-025); later the worker | **no** | A secret key (`sb_secret_…`) made for the StaffHub web app only, so it can be revoked on its own | auth step 3 |
 | `RESEND_API_KEY` | nobody's `.env.local`: set it in your own terminal when you run `npx supabase config push`. `supabase/config.toml` names it as the SMTP password | **no** | Resend (ADR-028) | auth step 3 |
 
-Still to come, with the step that first needs them: `DATABASE_URL` and `DIRECT_URL` (database step), `INVITE_EMAIL_DOMAINS` (user management).
+| `DATABASE_URL` | web, read only in `src/lib/db/client.ts` | **no** | Supabase, Connect, transaction pooler (port 6543, add `?pgbouncer=true`). The user is `staffhub_app.<project ref>` with the password you set for the `staffhub_app` login. Never the `postgres` login: it skips every access rule | auth step 4 |
+| `DIRECT_URL` | the Prisma command line only (`prisma.config.ts`): migrations and `npm run test:db` | **no** | Supabase, Connect, session pooler (port 5432, host ending `pooler.supabase.com`, user `postgres.<project ref>`): it works over IPv4, and behaves like a normal connection, which migrations need. The direct connection (`db.<project ref>.supabase.co`) is IPv6 only. Local only: never in Vercel or any web host | auth step 4 |
+
+Still to come, with the step that first needs it: `INVITE_EMAIL_DOMAINS` (user management).
+
+## Setting the password of the app's database login
+**IPv4 and IPv6 (2026-12-11).** `DATABASE_URL` currently uses the transaction pooler string Supabase offers by default, which Supabase says uses IPv6. If a host (Vercel now, DigitalOcean later) cannot reach the database, read the host name in the string: one ending `pooler.supabase.com` is the shared pooler and works over IPv4; `db.<project ref>.supabase.co` is IPv6 only unless the IPv4 add-on is bought. Switch to the shared pooler, port 6543. Tracked in `later-improvements.md`, row 1.
+
+The first migration creates the login `staffhub_app` with no password. In the Supabase SQL editor run `alter role staffhub_app with password '...';` with a long random password you make up, and put the same password in `DATABASE_URL`. Do not save the query, and do not paste the password anywhere else.
 
 ## Rules
 - No `NEXT_PUBLIC_` variable may hold a key that is secret, a database URL or a password. Anything with that prefix is sent to the browser.

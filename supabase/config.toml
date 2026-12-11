@@ -11,7 +11,9 @@ enabled = true
 port = 54321
 # Schemas to expose in your API. Tables, views and stored procedures in this schema will get API
 # endpoints. `public` and `graphql_public` schemas are included by default.
-schemas = ["public", "graphql_public"]
+# StaffHub: nothing. The app reads its tables through Prisma inside withUser() (ADR-001), never
+# through this API, so no schema is offered here. Supabase Auth does not use this setting.
+schemas = []
 # Extra schemas to add to the search_path of every request.
 extra_search_path = ["public", "extensions"]
 # The maximum number of rows returned from a view, table, or stored procedure. Limits payload size
@@ -284,6 +286,22 @@ content_path = "./supabase/templates/invite.html"
 subject = "Reset your Primeway StaffHub password"
 content_path = "./supabase/templates/recovery.html"
 
+# StaffHub: these three kinds of email are not used. Supabase will still send them to a staff
+# address if someone asks it to with the public key, so each gets a template with no link and
+# no code in it. A "magic link" would otherwise be a way to pass the password step without the
+# password.
+[auth.email.template.magic_link]
+subject = "Primeway StaffHub"
+content_path = "./supabase/templates/not-used.html"
+
+[auth.email.template.confirmation]
+subject = "Primeway StaffHub"
+content_path = "./supabase/templates/not-used.html"
+
+[auth.email.template.email_change]
+subject = "Primeway StaffHub"
+content_path = "./supabase/templates/not-used.html"
+
 # Uncomment to customize notification email template
 # [auth.email.notification.password_changed]
 # enabled = true
@@ -309,7 +327,9 @@ max_frequency = "5s"
 # Configure logged in session timeouts.
 [auth.sessions]
 # Force log out after the specified duration.
-# timebox = "24h"
+# StaffHub: 12 hours (OQ-11, answered 2026-12-08). However busy the person is, they sign in
+# again after this long.
+timebox = "12h"
 # Force log out if the user has been inactive longer than the specified duration.
 # StaffHub: the server's backstop for idle sign-out (ADR-026). The browser signs out at exactly
 # 12 idle hours (IDLE_SIGN_OUT_MINUTES in src/features/auth/constants.ts). Supabase counts from

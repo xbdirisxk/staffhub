@@ -6,7 +6,7 @@
 Prisma normally connects as a privileged role, which skips RLS. If the app only relied on `where branch_id = …` in code, one missed filter would leak another branch's staff health and DBS data. So the web app runs every query as the signed-in user, and Postgres checks each row itself.
 
 ## `withUser(ctx, fn)`
-In `src/lib/db/with-user.ts`. One transaction per request:
+In `src/lib/db/with-user.ts`. The Prisma client it uses is in `src/lib/db/client.ts` and connects as the login `staffhub_app`, which has no rights of its own and can only become `authenticated`. ESLint lets only `with-user.ts` import that client. One transaction per request:
 1. `set_config('request.jwt.claims', <verified claims>, true)`
 2. `set_config('app.branch_id', <current branch>, true)`
 3. `set_config('app.client_ip', <validated ip>, true)`
@@ -26,10 +26,13 @@ All `set_config` calls are transaction-local (`true`) so nothing leaks between p
 | --- | --- |
 | `app.current_user_id()` | `auth.uid()` |
 | `app.current_branch_id()` | `current_setting('app.branch_id', true)::uuid` |
-| `app.has_branch_access(b uuid)` | user is ADMIN or assigned to `b` |
+| `app.has_branch_access(b uuid)` | user is ADMIN, or assigned to `b` while `b` is switched on and not deleted |
+| `app.manages_branch(b uuid)` | user is a Branch Manager of `b`, and `b` is switched on and not deleted |
+| `app.is_branch_manager()` | user manages at least one such branch |
+| `app.has_any_role(u uuid)` | person `u` holds a role row; used so an inviter's sight of an invitee ends once they have a role |
 | `app.has_role(r text[])` | user has one of the roles |
 
-Whether policies also check `aal2` from the claims: G18.
+Every helper also checks `aal2` in the claims, that the person has a `staff_user` row and that the account is active (G18, answered: yes, as CareHub).
 
 ## Standard branch policy
 select / update: `branch_id = app.current_branch_id() and app.has_branch_access(branch_id) and deleted_at is null`. Insert `with check` the same. The first part stops reading another branch even with access; the second stops a spoofed `app.branch_id`.
@@ -40,7 +43,7 @@ S = select, I = insert, U = update. "branch" = standard policy. All three roles 
 | Table | ADMIN | BRANCH_MANAGER | HR | Notes |
 | --- | --- | --- | --- | --- |
 | `branch` | S I U | S (own) | S (assigned) | create = Admin only |
-| `staff_user`, `user_branch_role` | S (all); I U (all but own row) | S (own branch); I U (HR in own branch, not own row; `with check` keeps role HR and the manager's branch; no email change) | S (own row) | `user.manage` (ADR-027) |
+| `staff_user`, `user_branch_role` | S (all); I U (all but own row) | S (branches they manage); I U (HR in the branches they manage, not own row; `with check` keeps role HR and one of the manager's branches; no email change) | S (own row) | `user.manage` (ADR-027) |
 | `worker` and child record tables | S I U (branch) | S I U (branch) | S I U (branch) | standard policy |
 | `dbs_record`, `health_declaration`, `equal_opportunities` | branch + `has_role` | branch + `has_role` | branch + `has_role` | own policies so a Recruitment role can be excluded later; equal-opps never joined into profile reads |
 | `document_type`, `training_course` | S I U | S | S | shared (null branch) or own branch; `settings.manage` |
